@@ -5,10 +5,10 @@ description: >-
   inspect the repository read-only, conduct a concise 1-2 round design interview,
   draft an implementation-free spec in `specs/` using the Core Skeleton + Archetype
   Contract structure (Goal, Non-Goals, Functional Requirements, Contract, Invariants/Failure
-  Modes, Acceptance Matrix TC-*), and later perform a strict Staff Engineer `git diff`
-  review against the approved spec. Use whenever the user asks to practice SDD,
-  draft a feature spec before coding it themselves, or review their implementation
-  diff against a spec.
+  Modes, Acceptance Matrix TC-*), open a GitHub PR on a spec branch for user review,
+  and later perform a strict Staff Engineer `git diff` review against the approved spec.
+  Use whenever the user asks to practice SDD, draft a feature spec before coding it
+  themselves, or review their implementation diff against a spec.
 ---
 
 # Spec-Driven Development (SDD) Coach
@@ -49,18 +49,20 @@ Drives a disciplined, language-agnostic Spec-Driven Development loop where **the
    - Idempotency, failure modes, and error/exception strategy.
 2. **Round 2 (optional, max 3–4 closing questions):** Give concise Staff-level architectural feedback on any trade-offs or design questions the user raised in Round 1, then resolve remaining edge cases before writing the spec.
 
-### Phase 3: Draft & Approve Spec
+### Phase 3: Draft & Open Spec PR for Approval
 1. Read [references/spec_template.md](./references/spec_template.md) (and follow the `mermaid-diagrams` skill for the Section 1 architecture diagram).
 2. Determine the next zero-padded sequential filename (`NN_<snake_case_feature>.md`) in the user's chosen `specs/` directory.
-3. Write the spec with `Status: Draft (Pending Approval)` covering all 6 preview-first Core Skeleton sections:
+3. Create (or reuse) a dedicated spec branch (`spec/NN-<slug>`) off the updated default branch—never commit a draft spec directly to `main`/`master`.
+4. Write the spec with `Status: Draft (Pending Approval)` covering all 6 preview-first Core Skeleton sections:
    1. Overview & Design (TL;DR, Obsidian Violet Mermaid diagram, Key Design Decisions, Done Looks Like)
    2. Scope (crisp 1-line In Scope & Out of Scope bullets)
    3. Functional Requirements (compact `| ID | What | Why | How |` tables grouped by component/theme, zero parameter duplication)
    4. Contract & Blueprint (narrow-pane 3–4 column tables, one symbol per row, separate Inputs/Outputs, compact resource/component cards + external payload examples only)
    5. Invariants & Failure Modes (1-line invariants + compact 3-column failure table)
    6. Acceptance & Verification (`TC-001`, `TC-002`, ... in a crisp 3-column table mapped to `REQ-*`)
-4. Verify no application code blocks or code-level leaks (HCL locals/expressions, shell one-liners, vendor internals, temporary migration shims, generic acronym glossaries) crept into the spec, confirm **at most 1** Mermaid diagram, verify no table exceeds 4 columns or slash-crams multiple symbols into one row, and validate the Mermaid block with `mermaid-diagrams/scripts/validate_mermaid.py --strict-warnings` if installed.
-5. Ask the user to review and approve. Once approved, update `Status` to `Approved`, hand off implementation to the user, and stop. If the user would rather have the agent implement it, hand off to the `spec-driven-implementation` skill instead.
+5. Verify no application code blocks or code-level leaks (HCL locals/expressions, shell one-liners, vendor internals, temporary migration shims, generic acronym glossaries) crept into the spec, confirm **at most 1** Mermaid diagram, verify no table exceeds 4 columns or slash-crams multiple symbols into one row, and validate the Mermaid block with `mermaid-diagrams/scripts/validate_mermaid.py --strict-warnings` if installed.
+6. Commit the draft spec on the spec branch, push (`git push -u origin <branch>`), and automatically open (or update) a GitHub PR (`gh pr create` / `gh pr edit`) with a concise summary of the spec's scope, key decisions, and `REQ-*`/`TC-*` count so the user can review the rendered Markdown and Mermaid diagram natively on GitHub. Post the PR URL and a brief 3–5 line handoff in chat (never auto-merge).
+7. Once the user approves, update `Status` to `Approved`, push the update to the spec PR (or start the implementation branch if merged), and hand off implementation to the user—or to `spec-driven-implementation` if the user wants the agent to implement it.
 
 ### Phase 4: Strict Staff Engineer Diff Review
 When the user returns after coding and asks for a review:
