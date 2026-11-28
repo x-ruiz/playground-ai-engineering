@@ -4,7 +4,7 @@ Operational reference for **Phases 2–5** of `spec-driven-implementation`. Keep
 
 ## 1. Chunk Sizing Heuristics
 
-Target chunks a Staff reviewer can digest in **5–10 minutes**:
+Target small, self-contained chunks digestible in **5–10 minutes**:
 - **Size:** ~50–250 changed lines (hard ceiling ~400), usually `<= 6` files, **one concept** per chunk.
 - **Health:** Builds, lints, and passes tests standalone; ships tests with the code they prove.
 - **Slicing order:** (1) Contracts & domain types -> (2) Core behavior & invariants -> (3) Failure modes & negative `TC-*` -> (4) Integration, wiring, and docs/changelog. Use vertical slices for independent features, layered slices for shared contracts. Focused fixes may cleanly fit in **1 chunk**.
@@ -88,29 +88,7 @@ Stop immediately when the spec cannot be implemented as written:
 
 ---
 
-## 6. Opt-In Independent Reviewer Prompt (Phase 4 — Only When Requested)
-
-**Default:** Do **not** spawn a subagent in Phase 4—run a quick parent checklist pass instead to save tokens. Use this prompt **only** when the user explicitly asks for an independent review (pass already-verified test results so the reviewer never re-runs passing suites, and require exception-only output):
-
-```text
-Strict Staff Engineer read-only review. Do NOT edit, create, stage, or delete files.
-
-Spec: <abs path to specs/NN_feature.md>
-Rubric: <abs path to spec-driven-development/references/staff_review_rubric.md>
-Repo: <abs path> · Base: <main | master>
-Already verified by author (do not re-run unless you suspect a gap): <exact build/lint/test results>
-
-1. Read the rubric and spec, then inspect `git diff --cached`, `git diff <base>...HEAD`, and `git status`.
-2. Audit changed lines against REQ-*, TC-*, Non-Goals, invariants, failure modes, rubric checklist, spec-altitude discipline (no app code blocks / granular noise), Mermaid Obsidian Violet validity, and README changelog.
-3. Keep your response concise and exception-focused:
-   - Verdict: APPROVE or REQUEST CHANGES (1 sentence)
-   - Coverage gaps: list ONLY PARTIAL/MISSING/FAIL REQ-* or TC-* (or "All in-scope REQ/TC covered")
-   - Findings: Blocker / Major / Minor only with `file:line`, spec ref, issue, and expected behavior (skip Nits unless high-value; skip lengthy Strengths prose).
-```
-
----
-
-## 7. Detailed PR Description & Brief Chat Handoff (Phase 5)
+## 6. Detailed PR Description & Brief Chat Handoff (Phase 5)
 
 Put **all detail in the GitHub PR** (`gh pr create --body-file -` or `gh pr edit`) so GitHub holds the durable review artifact without bloating chat tokens.
 
@@ -130,7 +108,6 @@ Put **all detail in the GitHub PR** (`gh pr create --body-file -` or `gh pr edit
 - **Lint/Format:** `<cmd>` — PASS
 - **Tests:** `<cmd>` — PASS (<n> passed, <m> skipped)
 - **Mermaid Validator:** PASS / N/A
-- **Review:** <Self-audit PASS | Opt-in independent review: APPROVE/REQUEST CHANGES>
 
 ## Traceability / Scope Coverage
 | ID / Area | Status | Source | Test |
@@ -138,9 +115,6 @@ Put **all detail in the GitHub PR** (`gh pr create --body-file -` or `gh pr edit
 | REQ-01 / TC-001 | PASS | `path/to/file.ext` | `path/to/test.ext` |
 
 *(For small non-spec iterations, replace the table with a 2–3 bullet list of scoped changes + regression tests.)*
-
-## Review Findings & Resolution
-<None, or compact bullets: `Major: <issue> — fixed in follow-up chunk`; `Minor: <issue> — deferred (reviewer's call)`.>
 
 ## Deviations from Spec
 <None, or each authorized deviation and its rationale.>
@@ -157,7 +131,7 @@ Reply in chat with **only** 3–5 lines:
 
 ```markdown
 PR ready for review: <PR URL> (`<branch>` -> `<base>`, not auto-merged)
-- **Verification:** build PASS · lint PASS · tests PASS (<n> passed) · <self-audit PASS | opt-in review APPROVE>
+- **Verification:** build PASS · lint PASS · tests PASS (<n> passed)
 - **Docs/Spec:** <1-line note on spec status/update, diagrams, README changelog>
 - **Open / Deferred:** <None, or 1–2 concise bullets requiring your call>
 ```

@@ -8,10 +8,10 @@ description: >-
   or making infra/IAM/config changes. Surveys the repo read-only, opens (or reuses) a feature
   branch, decides at SDD contract altitude whether the spec needs updating, proposes a small
   numbered Chunk Plan, implements one tested chunk at a time with concise updates, maintains
-  Obsidian Violet Mermaid diagrams and a `README.md` changelog, runs full verification + a
-  final spec/rubric checklist pass (independent reviewer subagent is opt-in only), pushes
-  the feature branch, and automatically opens (or updates) a PR with a detailed change
-  description—keeping the final chat reply brief instead of repeating a lengthy report.
+  Obsidian Violet Mermaid diagrams and a `README.md` changelog, runs full verification and a
+  final spec checklist pass, pushes the feature branch, and automatically opens (or updates)
+  a PR with a detailed change description—keeping the final chat reply brief instead of
+  repeating a lengthy report.
 ---
 
 # Spec-Driven Implementation
@@ -21,8 +21,7 @@ Governs **all engineering development** in any repository containing SDD specs (
 Counterpart of `spec-driven-development` (which drafts specs and reviews user-written diffs).
 
 ## Reference Assets
-- **Chunk Playbook (Phases 2–5):** [references/chunk_playbook.md](./references/chunk_playbook.md) — Sizing heuristics, Spec/Mermaid/Changelog gates, compact templates, lean reviewer prompt, and PR description format.
-- **SDD Staff Review Rubric (Phase 4):** [../spec-driven-development/references/staff_review_rubric.md](../spec-driven-development/references/staff_review_rubric.md) — Audit checklist and severity tiers.
+- **Chunk Playbook (Phases 2–5):** [references/chunk_playbook.md](./references/chunk_playbook.md) — Sizing heuristics, Spec/Mermaid/Changelog gates, compact templates, and PR description format.
 - **Mermaid Pattern (when touching diagrams):** [../mermaid-diagrams/SKILL.md](../mermaid-diagrams/SKILL.md) — Obsidian Violet dark-mode theme and `scripts/validate_mermaid.py`.
 
 ## Non-Negotiable Guardrails
@@ -39,7 +38,7 @@ Counterpart of `spec-driven-development` (which drafts specs and reviews user-wr
 8. **Stay in the blast radius.** No drive-by refactors, untouched-file reformatting, or unrequested dependency upgrades.
 9. **Token discipline (lean chat, rich PR).**
    - Never dump raw `git diff` blocks into chat (use `git diff --stat` + concise bullets; the user reviews full diffs in their IDE or the PR).
-   - Never output a lengthy Sign-Off report in chat at the end—put the detailed write-up in the **PR description** and reply in chat with a brief 3–5 line handoff (PR URL, verification status, review verdict, and any deferred/open items).
+   - Never output a lengthy Sign-Off report in chat at the end—put the detailed write-up in the **PR description** and reply in chat with a brief 3–5 line handoff (PR URL, verification status, and any deferred/open items).
    - Batch independent read/search/check commands; avoid re-reading files or re-running passing checks unnecessarily.
 
 ---
@@ -65,14 +64,13 @@ Counterpart of `spec-driven-development` (which drafts specs and reviews user-wr
 ### Phase 4: Final Verification & Checklist Pass
 1. Confirm `README.md` features/`## Changelog`, contract-altitude spec updates (zero app code blocks), and Mermaid validation (`--strict-warnings`).
 2. Run the **full** build, lint/format, and test suite once.
-3. Run a **quick parent checklist pass** against the spec and `staff_review_rubric.md` (every in-scope `REQ-*`/`TC-*` covered, zero Non-Goals, invariants/error handling intact, diff stays within blast radius).
-4. **Independent reviewer subagent (opt-in only):** Do **not** spawn a review subagent by default. Only launch the fresh-context read-only reviewer (playbook §6) if the user explicitly requests an independent review.
-5. Fix any `Blocker`/`Major` issues found before opening the PR; record any `Minor`/`Nit` items in the PR description.
+3. Run a **quick spec checklist pass** (every in-scope `REQ-*`/`TC-*` covered, zero Non-Goals, invariants/error handling intact, diff stays within blast radius).
+4. Fix any blocking issues found before opening the PR; note any minor follow-ups in the PR description.
 
 ### Phase 5: Commit, Push & Detailed PR (Brief Chat Handoff)
 1. If all chunks of an Approved spec are complete, set the spec's `Status` to `Implemented` and stage it.
 2. Commit staged changes with a concise Conventional Commit message (`feat(...)`, `fix(...)`, `chore(...)`) and push (`git push -u origin <branch>`).
 3. Check for an existing PR (`gh pr view --json url,state`):
-   - **No open PR:** open one via `gh pr create` using the **Detailed PR Description** template (playbook §7) covering what changed & why, spec/diagram/changelog decisions, verification results, `REQ-*`/`TC-*` coverage, review findings/resolution, deviations, and diff summary.
+   - **No open PR:** open one via `gh pr create` using the **Detailed PR Description** template (playbook §6) covering what changed & why, spec/diagram/changelog decisions, verification results, `REQ-*`/`TC-*` coverage, deviations, and diff summary.
    - **Open PR exists:** update its description with `gh pr edit` (or post a brief update comment) so the PR always reflects the full current state.
-4. Reply in chat using the **Brief Chat Handoff** (playbook §7 — 3–5 lines: PR URL, checks, verdict, and any open/deferred items). **Do not repeat the PR description or generate a lengthy report in chat.** Never auto-merge.
+4. Reply in chat using the **Brief Chat Handoff** (playbook §6 — 3–5 lines: PR URL, checks, docs/spec status, and any open/deferred items). **Do not repeat the PR description or generate a lengthy report in chat.** Never auto-merge.
