@@ -30,9 +30,12 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 │   │   ├── references/vault_conventions.md    # Concise composable tags, create & update-draft schemas
 │   │   ├── references/exemplars.md
 │   │   └── scripts/validate_note.py
-│   └── spec-driven-development/               # Language-agnostic SDD coach & Staff diff review
+│   ├── spec-driven-development/               # Language-agnostic SDD coach & Staff diff review
+│   │   ├── SKILL.md
+│   │   └── references/
+│   └── spec-driven-implementation/            # Staff-style chunked implementation of Approved SDD specs
 │       ├── SKILL.md
-│       └── references/
+│       └── references/chunk_playbook.md
 └── README.md
 ```
 
@@ -45,6 +48,7 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 | **Skill** | [mermaid-diagrams](./skills/mermaid-diagrams/SKILL.md) | [theme_system.md](./skills/mermaid-diagrams/references/theme_system.md) | Generates high-contrast, dark-mode Mermaid diagrams in an Obsidian Violet (purple, black, graphite grey) theme tailored for Senior–Staff engineering specs, RFCs, READMEs, and Obsidian notes, backed by a deterministic stdlib validator. |
 | **Skill** | [obsidian-note-generator](./skills/obsidian-note-generator/SKILL.md) | [vault_conventions.md](./skills/obsidian-note-generator/references/vault_conventions.md) | Portable skill playbook + stdlib validator shared by the ADK agent (`SkillToolset`) and Antigravity (`~/.gemini/config/skills/`). |
 | **Skill** | [spec-driven-development](./skills/spec-driven-development/SKILL.md) | [spec_template.md](./skills/spec-driven-development/references/spec_template.md) | Language-agnostic Spec-Driven Development coach: read-only repo survey, 1–2 round interview, implementation-free spec in `specs/`, and strict Staff Engineer `git diff` review. |
+| **Skill** | [spec-driven-implementation](./skills/spec-driven-implementation/SKILL.md) | [chunk_playbook.md](./skills/spec-driven-implementation/references/chunk_playbook.md) | Staff-style development workflow for any repo containing SDD specs (`**/specs/*.md`): feature-branch setup, approved Chunk Plan, contract-altitude SDD spec update decisions, Obsidian Violet Mermaid maintenance, `README.md` feature & iteration changelog, independent rubric review, and automated PR creation for user review. |
 
 ## Installing Antigravity Skill Symlinks (macOS & Linux)
 

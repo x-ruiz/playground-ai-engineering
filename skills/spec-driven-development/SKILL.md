@@ -57,7 +57,7 @@ Drives a disciplined, language-agnostic Spec-Driven Development loop where **the
    5. Invariants & Failure Modes (1-line invariants + compact 3-column failure table)
    6. Acceptance & Verification (`TC-001`, `TC-002`, ... in a crisp 3-column table mapped to `REQ-*`)
 4. Verify no application code blocks crept into the spec, no table exceeds 4 columns or slash-crams multiple symbols into one row, and validate the Mermaid block with `mermaid-diagrams/scripts/validate_mermaid.py --strict-warnings` if installed.
-5. Ask the user to review and approve. Once approved, update `Status` to `Approved`, hand off implementation to the user, and stop.
+5. Ask the user to review and approve. Once approved, update `Status` to `Approved`, hand off implementation to the user, and stop. If the user would rather have the agent implement it, hand off to the `spec-driven-implementation` skill instead.
 
 ### Phase 4: Strict Staff Engineer Diff Review
 When the user returns after coding and asks for a review:
