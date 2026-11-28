@@ -38,7 +38,7 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 
 | Project | Standalone Repository | Graduated | Notes |
 | :--- | :--- | :--- | :--- |
-| `agents/obsidian-note-generator` (+ `skills/obsidian-note-generator`) | [x-ruiz/agents-obsidian-notes](https://github.com/x-ruiz/agents-obsidian-notes) | 2026-11-28 | Google ADK URL-driven Obsidian note & update-draft agent with bundled `obsidian-note-generator` skill and deterministic validator. |
+| `agents/obsidian-note-generator` (+ `skills/obsidian-note-generator`) | [x-ruiz/agent-obsidian-notes](https://github.com/x-ruiz/agent-obsidian-notes) | 2026-11-28 | Google ADK URL-driven Obsidian note & update-draft agent with bundled `obsidian-note-generator` skill and deterministic validator. |
 
 ## Installing Antigravity Skill Symlinks (macOS & Linux)
 
