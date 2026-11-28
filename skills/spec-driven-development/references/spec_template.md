@@ -14,7 +14,10 @@ Use this structure when drafting a spec in `specs/NN_<feature_name>.md`.
 >    - **Mini-Spec:** ~100–180 lines, **5–10** `REQ-*` / `TC-*` (1 focused feature, plugin, or bounded change — 1 PR).
 >    - **Full Spec:** ~180–260 lines, **10–15** `REQ-*` / `TC-*` (1 cohesive module or subsystem — 1–2 PRs).
 >    - **Split Threshold (> ~260 lines or > 15 `TC-*`):** Treat as an Epic (`00_` architecture parent + 2–4 sequential Mini-Specs split along lifecycle, blast-radius, or module boundaries).
-> 4. **Spec Altitude Rule:** Lock **public contracts, module boundaries, invariants, and observable `TC-*` behaviors**—never over-specify private helpers or internal decomposition.
+> 4. **Spec Altitude Rule (Black-Box Boundary):** Lock **observable contracts across a boundary** (public APIs, module inputs/outputs, ownership rules, external schemas, IAM/cost/security invariants, failure modes, `TC-*`) and keep **internals in code**:
+>    - **Keep out of specs:** private/package-private helper signatures, HCL `local.*` names, literal expressions (`coalesce(try(...))`, `for_each`, `depends_on`), shell one-liners (`git config ...`, `git log ...`), third-party action internals, exact firewall priority integers or log/PR truncation constants, one-time migration shims (`migrations.tf` `moved {}` blocks), generic acronym glossaries (`API`, `JSON`, `SQL`), and internal config placement (e.g., `.tf` vs. Terragrunt `inputs`).
+>    - **Max 1 Mermaid diagram per spec:** Put one high-signal architecture diagram in Section 1; move extra sequence/routing diagrams and operational runbooks to `README.md`.
+>    - **3-Second Test:** *Would a downstream consumer, security auditor, or `TC-*` notice this change?* If **no**, leave it in code and out of the spec.
 
 ---
 
