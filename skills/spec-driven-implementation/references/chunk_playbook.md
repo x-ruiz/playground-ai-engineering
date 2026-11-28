@@ -88,9 +88,9 @@ Stop immediately when the spec cannot be implemented as written:
 
 ---
 
-## 6. Lean Independent Reviewer Prompt (Phase 4)
+## 6. Opt-In Independent Reviewer Prompt (Phase 4 — Only When Requested)
 
-Use for **multi-chunk or contract/spec-changing work** (skip subagent and run a brief self-review for small single-chunk non-contract fixes). Pass already-verified test results so the reviewer does **not** burn tokens re-running passing suites, and require **exception-only** output:
+**Default:** Do **not** spawn a subagent in Phase 4—run a quick parent checklist pass instead to save tokens. Use this prompt **only** when the user explicitly asks for an independent review (pass already-verified test results so the reviewer never re-runs passing suites, and require exception-only output):
 
 ```text
 Strict Staff Engineer read-only review. Do NOT edit, create, stage, or delete files.
@@ -130,7 +130,7 @@ Put **all detail in the GitHub PR** (`gh pr create --body-file -` or `gh pr edit
 - **Lint/Format:** `<cmd>` — PASS
 - **Tests:** `<cmd>` — PASS (<n> passed, <m> skipped)
 - **Mermaid Validator:** PASS / N/A
-- **Review:** <APPROVE | REQUEST CHANGES> (<independent subagent | self-review>)
+- **Review:** <Self-audit PASS | Opt-in independent review: APPROVE/REQUEST CHANGES>
 
 ## Traceability / Scope Coverage
 | ID / Area | Status | Source | Test |
@@ -157,7 +157,7 @@ Reply in chat with **only** 3–5 lines:
 
 ```markdown
 PR ready for review: <PR URL> (`<branch>` -> `<base>`, not auto-merged)
-- **Verification:** build PASS · lint PASS · tests PASS (<n> passed) · review <APPROVE> (<independent | self-review>)
+- **Verification:** build PASS · lint PASS · tests PASS (<n> passed) · <self-audit PASS | opt-in review APPROVE>
 - **Docs/Spec:** <1-line note on spec status/update, diagrams, README changelog>
 - **Open / Deferred:** <None, or 1–2 concise bullets requiring your call>
 ```

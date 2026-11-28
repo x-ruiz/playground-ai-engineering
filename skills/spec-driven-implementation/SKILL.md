@@ -8,10 +8,10 @@ description: >-
   or making infra/IAM/config changes. Surveys the repo read-only, opens (or reuses) a feature
   branch, decides at SDD contract altitude whether the spec needs updating, proposes a small
   numbered Chunk Plan, implements one tested chunk at a time with concise updates, maintains
-  Obsidian Violet Mermaid diagrams and a `README.md` changelog, runs verification + lean
-  review, pushes the feature branch, and automatically opens (or updates) a PR with a
-  detailed change description—keeping the final chat reply brief instead of repeating a
-  lengthy report.
+  Obsidian Violet Mermaid diagrams and a `README.md` changelog, runs full verification + a
+  final spec/rubric checklist pass (independent reviewer subagent is opt-in only), pushes
+  the feature branch, and automatically opens (or updates) a PR with a detailed change
+  description—keeping the final chat reply brief instead of repeating a lengthy report.
 ---
 
 # Spec-Driven Implementation
@@ -62,13 +62,12 @@ Counterpart of `spec-driven-development` (which drafts specs and reviews user-wr
 3. Post a **compact Chunk Update** (playbook §4: 1–2 sentence summary, `REQ-*`/`TC-*`, pass/fail line, `git diff --stat`, notable decisions—**no full `git diff` dump**).
 4. On approval, `git add` the chunk and proceed. On requested changes, revise in place. Never silently discard work.
 
-### Phase 4: Verification & Lean Review
+### Phase 4: Final Verification & Checklist Pass
 1. Confirm `README.md` features/`## Changelog`, contract-altitude spec updates (zero app code blocks), and Mermaid validation (`--strict-warnings`).
 2. Run the **full** build, lint/format, and test suite once.
-3. **Review gate:**
-   - **Multi-chunk or contract/spec-changing work:** launch an independent, fresh-context, read-only reviewer subagent using the lean prompt in playbook §6 (pass already-verified test results so it does **not** re-run the suite, and require an exception-only output: verdict + findings + any missing/failing `REQ-*`/`TC-*`).
-   - **Small single-chunk, non-contract fix:** perform a brief self-audit against `staff_review_rubric.md` (clearly labeled as self-review) instead of spawning a subagent.
-4. Fix any `Blocker`/`Major` findings as a small follow-up chunk; record `Minor`/`Nit` items for the PR description and user handoff.
+3. Run a **quick parent checklist pass** against the spec and `staff_review_rubric.md` (every in-scope `REQ-*`/`TC-*` covered, zero Non-Goals, invariants/error handling intact, diff stays within blast radius).
+4. **Independent reviewer subagent (opt-in only):** Do **not** spawn a review subagent by default. Only launch the fresh-context read-only reviewer (playbook §6) if the user explicitly requests an independent review.
+5. Fix any `Blocker`/`Major` issues found before opening the PR; record any `Minor`/`Nit` items in the PR description.
 
 ### Phase 5: Commit, Push & Detailed PR (Brief Chat Handoff)
 1. If all chunks of an Approved spec are complete, set the spec's `Status` to `Implemented` and stage it.
