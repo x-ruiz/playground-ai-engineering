@@ -45,7 +45,7 @@ def test_tc012_adk_agent_delegates_to_shared_engine() -> None:
             review_body="## OK\n",
         )
 
-    agent = build_agent(model="gemini-2.5-flash", review_runner=fake_runner)
+    agent = build_agent(model="gemini-3.8-flash", review_runner=fake_runner)
     assert agent.name == "sdd_pr_reviewer"
     assert root_agent.name == "sdd_pr_reviewer"
 
@@ -94,7 +94,7 @@ def test_tc012_reusable_github_workflow_schema_is_valid() -> None:
         assert key in inputs
     assert inputs["profiles"]["default"] == "auto"
     assert inputs["spec_dirs"]["default"] == "specs"
-    assert inputs["model"]["default"] == "gemini-2.5-flash"
+    assert inputs["model"]["default"] == "gemini-3.8-flash"
 
     secrets = wc["secrets"]
     assert "GEMINI_API_KEY" in secrets

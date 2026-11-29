@@ -24,7 +24,7 @@ def test_review_request_defaults_and_normalization() -> None:
     assert req.pr_number == 42
     assert req.spec_dirs == ("specs", "sub/specs")
     assert req.profiles == "auto"
-    assert req.model == "gemini-2.5-flash"
+    assert req.model == "gemini-3.8-flash"
     assert req.max_diff_chars == 60_000
     assert req.dry_run is False
 

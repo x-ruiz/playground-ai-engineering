@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 CORE_PROFILE = "sdd-core"
 SUPPORTED_STACK_PROFILES: tuple[str, ...] = ("terraform-terragrunt", "java", "python")
 DEFAULT_SPEC_DIRS: tuple[str, ...] = ("specs",)
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.8-flash"
 DEFAULT_MAX_DIFF_CHARS = 60_000
 SDD_REVIEW_LABEL = "sdd-review"
 REVIEW_STATE_MARKER_PREFIX = "<!-- sdd-pr-reviewer:review state="

@@ -35,7 +35,7 @@ uv run sdd-pr-review \
   --pr 12 \
   --spec-dirs specs \
   --profiles auto \
-  --model gemini-2.5-flash \
+  --model gemini-3.8-flash \
   --max-diff-chars 60000
 
 # Fresh full review even if this commit was already reviewed
@@ -115,7 +115,7 @@ Optional `with:` inputs (edit the installed workflow to change them):
 | :--- | :--- | :--- |
 | `profiles` | `auto` | `auto`, or a comma list of `terraform-terragrunt`, `java`, `python` (`sdd-core` always loads) |
 | `spec_dirs` | `specs` | Comma-separated repo-relative directories to shallow-scan for `NN_*.md` |
-| `model` | `gemini-2.5-flash` | Gemini Developer API model ID |
+| `model` | `gemini-3.8-flash` | Gemini Developer API model ID |
 | `max_diff_chars` | `60000` | Filtered diff budget sent to Gemini |
 | `dry_run` | `false` | Render the review into the job log without submitting it |
 
