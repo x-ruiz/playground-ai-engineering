@@ -9,9 +9,10 @@ description: >-
   branch, decides at SDD contract altitude whether the spec needs updating, proposes a small
   numbered Chunk Plan, implements one tested chunk at a time with concise updates, maintains
   Obsidian Violet Mermaid diagrams and a `README.md` changelog, runs full verification and a
-  final spec checklist pass, pushes the feature branch, and automatically opens (or updates)
-  a PR with a detailed change description—keeping the final chat reply brief instead of
-  repeating a lengthy report.
+  final spec checklist pass, pushes the feature branch, automatically opens (or updates)
+  a PR with a detailed change description, and starts a background `gh event listen` watch
+  to automatically catch and action PR review comments—keeping the final chat reply brief
+  instead of repeating a lengthy report.
 ---
 
 # Spec-Driven Implementation
@@ -33,7 +34,7 @@ Counterpart of `spec-driven-development` (which drafts specs and reviews user-wr
 6. **Feature branch + automated PR (never push to default branch, never auto-merge).**
    - Never commit/push directly to `main`/`master`. Create `feat/<slug>`, `fix/<slug>`, or `chore/<slug>`—or reuse the active feature branch when iterating on the same change.
    - Stage each approved chunk (`git add`) during Phase 3. Never force-push or `git reset --hard` without explicit consent.
-   - Once verified, commit, push, and automatically open (or update) a PR via `gh pr create` / `gh pr edit` with the detailed change description. Never auto-merge.
+   - Once verified, commit, push, and automatically open (or update) a PR via `gh pr create` / `gh pr edit` with the detailed change description, then start a background `gh event listen` review watcher (playbook §7). Never auto-merge.
 7. **Tests, Changelog & Mermaid travel with code.** Every chunk ships tests for its `REQ-*`/`TC-*` or regression. Keep `README.md` features + `## Changelog` current. Update affected Mermaid diagrams in the Obsidian Violet pattern and validate with `validate_mermaid.py --strict-warnings`.
 8. **Stay in the blast radius.** No drive-by refactors, untouched-file reformatting, or unrequested dependency upgrades.
 9. **Token discipline (lean chat, rich PR).**
@@ -67,10 +68,17 @@ Counterpart of `spec-driven-development` (which drafts specs and reviews user-wr
 3. Run a **quick spec checklist pass** (every in-scope `REQ-*`/`TC-*` covered, zero Non-Goals, invariants/error handling intact, diff stays within blast radius).
 4. Fix any blocking issues found before opening the PR; note any minor follow-ups in the PR description.
 
-### Phase 5: Commit, Push & Detailed PR (Brief Chat Handoff)
+### Phase 5: Commit, Push, Detailed PR & Review Watch
 1. If all chunks of an Approved spec are complete, set the spec's `Status` to `Implemented` and stage it.
 2. Commit staged changes with a concise Conventional Commit message (`feat(...)`, `fix(...)`, `chore(...)`) and push (`git push -u origin <branch>`).
 3. Check for an existing PR (`gh pr view --json url,state`):
    - **No open PR:** open one via `gh pr create` using the **Detailed PR Description** template (playbook §6) covering what changed & why, spec/diagram/changelog decisions, verification results, `REQ-*`/`TC-*` coverage, deviations, and diff summary.
    - **Open PR exists:** update its description with `gh pr edit` (or post a brief update comment) so the PR always reflects the full current state.
-4. Reply in chat using the **Brief Chat Handoff** (playbook §6 — 3–5 lines: PR URL, checks, docs/spec status, and any open/deferred items). **Do not repeat the PR description or generate a lengthy report in chat.** Never auto-merge.
+4. **Start PR Review Watch:** Launch a background `gh event listen` task on the PR URL (playbook §7) listening for `com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1` so review submissions wake you up automatically.
+5. Reply in chat using the **Brief Chat Handoff** (playbook §6 — 3–5 lines: PR URL, checks, docs/spec status, watch status, and any open/deferred items). **Do not repeat the PR description or generate a lengthy report in chat.** Never auto-merge.
+6. **Reactive Review Loop:** When `gh event listen` wakes you up:
+   - Fetch the submitted review and its inline comments via `gh api` (playbook §7), and **verify the exact anchored code** (`path`, `line`/`original_line`, `diff_hunk`, plus surrounding file lines) for every comment before interpreting or acting—explicitly flag if the anchored resource/line differs from what the comment references.
+   - **Merged / Closed:** Stop watching and send a 1-line confirmation.
+   - **Clear, in-scope change request:** Implement, verify, commit, push, reply on the PR comment thread, and re-arm `gh event listen`.
+   - **Spec drift, Non-Goal conflict, or design question:** Do **not** silently alter contracts—pause, explain the trade-off (in chat and/or on the PR), and wait for user direction before editing.
+   - **Timeout (exit `8`) or preview unavailable:** Notify the user briefly and offer to re-arm or fall back to `/schedule` polling.

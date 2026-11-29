@@ -133,5 +133,33 @@ Reply in chat with **only** 3–5 lines:
 PR ready for review: <PR URL> (`<branch>` -> `<base>`, not auto-merged)
 - **Verification:** build PASS · lint PASS · tests PASS (<n> passed)
 - **Docs/Spec:** <1-line note on spec status/update, diagrams, README changelog>
+- **PR Watch:** Listening for reviews via `gh event listen` (timeout `30m`; stops on merge/close)
 - **Open / Deferred:** <None, or 1–2 concise bullets requiring your call>
 ```
+
+---
+
+## 7. Automatic PR Review Watch (`gh event listen`)
+
+After opening or updating the PR in Phase 5, automatically start a background event listener (instead of polling) so new review submissions wake the agent up reactively while the conversation is active:
+
+```bash
+gh event listen \
+  --resource https://github.com/<owner>/<repo>/pull/<number> \
+  --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1 \
+  --timeout 30m
+```
+
+- **Execution:** Run via `run_command` with `WaitMsBeforeAsync: 500` (so it backgrounds immediately; `gh` requires network/config outside the sandbox). Do **not** poll in a loop—end your turn after the Brief Chat Handoff and wait for reactive wakeup when the command exits.
+- **No replay guarantee:** `gh event listen` only delivers events occurring after it attaches. If there may already be comments before attaching, inspect the PR once after launching.
+- **On wakeup (exit `0`):** Parse the printed CloudEvent JSON line (`type`, `data.api_url`):
+  1. `com.github.pull_request.state.changed.v1`: Check `gh pr view <number> --json state,mergedAt`. If `MERGED` or `CLOSED`, stop watching and post a 1-line confirmation. Otherwise re-arm.
+  2. `com.github.pull_request.review.submitted.v1`: Fetch the review and its inline comments:
+     ```bash
+     gh api repos/<owner>/<repo>/pulls/<number>/reviews/<review_id>
+     gh api repos/<owner>/<repo>/pulls/<number>/reviews/<review_id>/comments
+     ```
+     - **Anchor check (mandatory before acting):** For every inline comment, inspect `path`, `line`/`original_line`, `start_line`, and `diff_hunk`, and read the surrounding lines in the file. Ground your analysis in the exact resource/symbol on the commented line—never guess from nearby blocks—and explicitly call out if the comment appears to refer to a different resource or line than the one it is anchored on.
+     - **Clear, in-scope review fix:** Apply the fix, run verification, commit & push to the PR branch, update the PR description if scope changed, reply to each addressed inline thread (`gh api repos/<owner>/<repo>/pulls/<number>/comments/<comment_id>/replies -f body="..."`), post a 2–3 line chat update, and **re-arm** `gh event listen`.
+     - **Spec drift, Non-Goal conflict, or design question:** Do **not** silently alter the spec or violate Non-Goals. Explain the trade-off / ask for confirmation in chat (and optionally reply on the PR thread), then wait for direction.
+- **On timeout (exit `8`) or preview unavailable:** Do not loop silently. Report briefly in chat and offer to re-arm `gh event listen` or fall back to `/schedule` polling (which also covers plain top-level PR comments).
