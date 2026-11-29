@@ -56,11 +56,15 @@ jobs:
           fi
 
       - name: Checkout SDD PR Reviewer
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: .sdd-pr-reviewer
+        shell: bash
+        env:
+          REVIEWER_REPO: ${{ job.workflow_repository }}
+          REVIEWER_SHA: ${{ job.workflow_sha }}
+        run: |
+          git init .sdd-pr-reviewer
+          git -C .sdd-pr-reviewer remote add origin "https://github.com/${REVIEWER_REPO}.git"
+          git -C .sdd-pr-reviewer fetch --depth 1 origin "$REVIEWER_SHA"
+          git -C .sdd-pr-reviewer checkout --detach FETCH_HEAD
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
