@@ -156,6 +156,8 @@ Statuses: `Draft (Pending Approval)` → `Approved` → `Implemented` → `Super
 
 ### 4.4 Generated Index (`specs/README.md`)
 
+The generator owns only the block between `<!-- spec-index:start -->` and `<!-- spec-index:end -->`; text outside it (for example a roadmap of planned specs) is hand-maintained.
+
 | Column | Source |
 | :--- | :--- |
 | Spec | Filename + title |
@@ -169,7 +171,7 @@ Statuses: `Draft (Pending Approval)` → `Approved` → `Implemented` → `Super
 ### Key Invariants
 - **Adding a Spec Never Edits an Older Spec:** Only the new spec and the generated index change.
 - **Zero Model Tokens:** The linter is deterministic and makes no network calls.
-- **Index Is Generated:** `specs/README.md` is never hand-edited; regeneration is idempotent.
+- **Index Is Generated:** The marked index block is never hand-edited; regeneration is idempotent and leaves text outside the markers untouched.
 
 ### Failure Modes
 
@@ -178,7 +180,7 @@ Statuses: `Draft (Pending Approval)` → `Approved` → `Implemented` → `Super
 | Spec fails a check | Violation list with line numbers; skill splits or fixes before the PR | Exit `1`; no spec PR opened |
 | Legacy repo with many violations | `--warn-only` reports without blocking | Cleanup proceeds incrementally |
 | Missing or malformed header | Error naming the row | Exit `1` |
-| Index target hand-edited | Overwritten with a generated-file banner | Deterministic output |
+| Index block hand-edited | Block regenerated; text outside the markers kept | Deterministic output |
 
 ---
 
