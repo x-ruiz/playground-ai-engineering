@@ -74,7 +74,7 @@ flowchart LR
 
 ### Done Looks Like
 - `python3 -m unittest discover skills/spec-driven-development/tests` passes and `TC-001`–`TC-012` pass.
-- Every spec in the five SDD repos passes `check_spec.py` after the follow-up cleanup PRs.
+- After the follow-up cleanup PRs, every spec in the SDD repos passes `check_spec.py`, apart from length warnings on frozen legacy specs.
 
 ---
 
@@ -130,11 +130,11 @@ flowchart LR
 
 | Check | Rule | Severity |
 | :--- | :--- | :--- |
-| Length | Mini 80–180 lines, Full 160–260; over 260 fails | Error |
+| Length | Mini 80–180 lines, Full 160–260; over 260 fails (warning only for `Implemented` specs) | Error |
 | `REQ`/`TC` count | At most 15 each | Error |
 | Title conjunctions | More than one `and` / `&` in the title | Error |
 | In Scope size | More than 6 In Scope bullets | Warning |
-| Footprint | Row present; within §4.3 budget | Error |
+| Footprint | Row present and within §4.3 budget; not required once `Implemented` | Error |
 | Forward reference | Any mention of a higher-numbered spec | Error |
 | `§` citation | `Spec NN §x` outside the header table | Error |
 | Cross-spec mentions | More than 6 outside the header table | Warning |
