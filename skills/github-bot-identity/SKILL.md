@@ -52,8 +52,8 @@ gh-bot list               list configured bots
 ln -sf "$(pwd)/skills/github-bot-identity/scripts/gh-bot" /opt/homebrew/bin/gh-bot
 
 # 2. Create the App (opens the browser; the user clicks "Create GitHub App")
-python3 skills/github-bot-identity/scripts/create_app.py --bot claude --name x-ruiz-claude
-python3 skills/github-bot-identity/scripts/create_app.py --bot agy    --name x-ruiz-agy
+python3 skills/github-bot-identity/scripts/create_app.py --bot claude --name x-ruiz-claude --preset ai-agent
+python3 skills/github-bot-identity/scripts/create_app.py --bot agy    --name x-ruiz-agy    --preset ai-agent
 # CI-only SDD PR Reviewer bot (minimal perms: metadata/contents read, pull requests write)
 python3 skills/github-bot-identity/scripts/create_app.py --bot sdd-reviewer --name x-ruiz-sdd-reviewer --preset sdd-reviewer
 

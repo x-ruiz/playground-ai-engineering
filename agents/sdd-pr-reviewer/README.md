@@ -76,7 +76,7 @@ python3 skills/github-bot-identity/scripts/create_app.py \
   --bot sdd-reviewer --name x-ruiz-sdd-reviewer --preset sdd-reviewer
 ```
 
-The `sdd-reviewer` preset requests only **Metadata: read**, **Contents: read**, and **Pull requests: write**. The App ID and private key are saved to `~/.config/gh-bot/sdd-reviewer/` (mode `600`). On the install page that opens, install the App on **all repositories** (or the ones you'll onboard). Each workflow run mints a fresh 1-hour installation token from these credentials, so the private key never leaves GitHub's secret store.
+The `sdd-reviewer` preset requests only **Metadata: read**, **Contents: read**, and **Pull requests: write**. The App ID and private key are saved to `~/.config/gh-bot/sdd-reviewer/` (mode `600`). On the install page that opens, install the App on **all repositories** (or the ones you'll onboard). Each workflow run mints a fresh 1-hour installation token from these credentials, so only short-lived tokens are used at runtime.
 
 ### 2. Sync the secrets into your repositories
 

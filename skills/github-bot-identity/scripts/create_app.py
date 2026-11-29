@@ -2,7 +2,7 @@
 """Create a GitHub App bot identity via GitHub's App Manifest flow (one browser click).
 
 Usage:
-    python3 create_app.py --bot claude --name x-ruiz-claude [--owner x-ruiz]
+    python3 create_app.py --bot claude --name x-ruiz-claude --preset ai-agent [--owner x-ruiz]
     python3 create_app.py --bot sdd-reviewer --name x-ruiz-sdd-reviewer --preset sdd-reviewer
 
 What happens:
@@ -51,12 +51,12 @@ SDD_REVIEWER_PERMISSIONS = {
 }
 
 PRESETS = {
-    "agent": (AGENT_PERMISSIONS, "Agent bot identity ({name}) used by local coding agents to act on PRs."),
+    "ai-agent": (AGENT_PERMISSIONS, "AI agent bot identity ({name}) used by local coding agents to act on PRs."),
     "sdd-reviewer": (SDD_REVIEWER_PERMISSIONS, "SDD PR Reviewer bot ({name}) that submits advisory PR reviews from CI."),
 }
 
 
-def build_manifest(name: str, owner: str, redirect: str, preset: str = "agent") -> dict:
+def build_manifest(name: str, owner: str, redirect: str, preset: str) -> dict:
     permissions, description = PRESETS[preset]
     return {
         "name": name,
@@ -99,8 +99,8 @@ def main() -> None:
     ap.add_argument("--bot", required=True, help="short local name, e.g. claude or agy")
     ap.add_argument("--name", required=True, help="GitHub App name, e.g. x-ruiz-claude")
     ap.add_argument("--owner", default="x-ruiz", help="GitHub user that owns the App")
-    ap.add_argument("--preset", choices=sorted(PRESETS), default="agent",
-                    help="permission set: 'agent' (default) or minimal 'sdd-reviewer'")
+    ap.add_argument("--preset", choices=sorted(PRESETS), required=True,
+                    help="permission set: 'ai-agent' (Claude/agy-style coding bots) or minimal 'sdd-reviewer' (CI reviewer)")
     ap.add_argument("--no-browser", action="store_true", help="print the URL instead of opening it")
     args = ap.parse_args()
 
