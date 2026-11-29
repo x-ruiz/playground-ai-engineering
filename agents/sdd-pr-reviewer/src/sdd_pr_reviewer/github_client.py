@@ -1,4 +1,4 @@
-"""GitHub PR REST client and idempotent sticky comment renderer/upserter (REQ-08)."""
+"""GitHub PR REST client: PR metadata, shallow contents, compare diffs, prior state, reviews (REQ-08)."""
 
 from __future__ import annotations
 
@@ -9,128 +9,18 @@ from typing import Any
 import httpx
 
 from sdd_pr_reviewer.models import (
-    OVERRIDE_HIGH_LABEL,
-    STICKY_COMMENT_MARKER,
     ConfigurationError,
-    ExitCode,
     GitHubApiError,
+    PriorReviewState,
     PullRequestContext,
-    ReviewResult,
-    Severity,
+    ReviewEvent,
     redact_secrets,
 )
+from sdd_pr_reviewer.review import ReviewAttempt, decode_state_marker
 
 _DEFAULT_API_BASE = "https://api.github.com"
-_SEVERITY_ORDER = {
-    Severity.CRITICAL: 0,
-    Severity.HIGH: 1,
-    Severity.MINOR: 2,
-    Severity.NIT: 3,
-}
-
-
-def format_sticky_comment(result: ReviewResult) -> str:
-    """Render the single idempotent Markdown sticky PR comment (REQ-08)."""
-    gate_status = "PASS (merge allowed)" if result.exit_code == ExitCode.PASS else "BLOCKED (merge gated)"
-    lines: list[str] = [
-        STICKY_COMMENT_MARKER,
-        f"## SDD Staff PR Review — `{result.verdict.value}` ({gate_status})",
-        "",
-    ]
-
-    if result.critical_blocked_override:
-        lines.append(
-            f"> **Gate Notice:** `{OVERRIDE_HIGH_LABEL}` label is present, but **`Critical` findings "
-            "cannot be overridden** and continue to block merge."
-        )
-        lines.append("")
-    elif result.override_high_applied:
-        lines.append(
-            f"> **Override Active:** `{OVERRIDE_HIGH_LABEL}` label is present on this PR; "
-            "`High` findings are audited below and allowed to pass."
-        )
-        lines.append("")
-
-    checked = ", ".join(f"`{p}`" for p in result.checked_spec_paths) or "_none_"
-    discovered = (
-        ", ".join(f"`{p}`" for p in result.discovered_specs)
-        if result.discovered_specs
-        else "_none (0 `NN_*.md` specs found)_"
-    )
-    profiles = ", ".join(f"`{p}`" for p in result.profiles_applied) or "_none (zero-token fast-fail)_"
-    usage = result.token_usage
-    token_summary = (
-        f"`{usage.llm_calls}` LLM call(s) · "
-        f"`{usage.prompt_tokens}` in / `{usage.output_tokens}` out / `{usage.total_tokens}` total tokens"
-    )
-
-    lines.extend(
-        [
-            "| Metadata | Value |",
-            "| :--- | :--- |",
-            f"| **Checked Spec Paths** | {checked} |",
-            f"| **Discovered Specs** | {discovered} |",
-            f"| **Profiles Applied** | {profiles} |",
-            f"| **Token Usage** | {token_summary} |",
-            "",
-        ]
-    )
-
-    if result.diff_truncated or result.excluded_files:
-        notices: list[str] = []
-        if result.diff_truncated:
-            notices.append("Diff exceeded `--max-diff-chars` and was deterministically truncated.")
-        if result.excluded_files:
-            excluded_str = ", ".join(f"`{f}`" for f in result.excluded_files[:10])
-            suffix = f" (+{len(result.excluded_files) - 10} more)" if len(result.excluded_files) > 10 else ""
-            notices.append(f"Excluded lockfiles/binaries: {excluded_str}{suffix}.")
-        lines.append(f"> **Diff Budget Notice:** {' '.join(notices)}")
-        lines.append("")
-
-    sorted_findings = sorted(
-        result.findings,
-        key=lambda f: (_SEVERITY_ORDER.get(f.severity, 99), f.location, f.spec_ref),
-    )
-    if sorted_findings:
-        lines.extend(
-            [
-                "### Findings",
-                "",
-                "| Severity | Location | Spec Ref | Issue | Expected |",
-                "| :--- | :--- | :--- | :--- | :--- |",
-            ]
-        )
-        for f in sorted_findings:
-            issue = f.issue.replace("|", "\\|").replace("\n", " ")
-            expected = f.expected.replace("|", "\\|").replace("\n", " ")
-            location = f.location.replace("|", "\\|")
-            spec_ref = f.spec_ref.replace("|", "\\|")
-            lines.append(
-                f"| **{f.severity.value}** | `{location}` | `{spec_ref}` | {issue} | {expected} |"
-            )
-        lines.append("")
-    else:
-        lines.extend(["### Findings", "", "No blocking or advisory findings detected.", ""])
-
-    if result.coverage_gaps:
-        lines.extend(
-            [
-                "### Spec Coverage Gaps",
-                "",
-                "| ID | Status | Reason |",
-                "| :--- | :--- | :--- |",
-            ]
-        )
-        for gap in result.coverage_gaps:
-            reason = gap.reason.replace("|", "\\|").replace("\n", " ")
-            lines.append(f"| `{gap.id}` | `{gap.status.value}` | {reason} |")
-        lines.append("")
-
-    return "\n".join(lines).rstrip() + "\n"
-
-
 class GitHubClient:
-    """Thin GitHub REST v3 client for PR metadata, shallow contents, and sticky comments."""
+    """Thin GitHub REST v3 client for PR metadata, shallow contents, and PR reviews."""
 
     def __init__(
         self,
@@ -205,7 +95,8 @@ class GitHubClient:
         if response.status_code >= 400:
             body_preview = redact_secrets(response.text[:300], extra_secrets=(self._token,))
             raise GitHubApiError(
-                f"GitHub API returned {response.status_code} for {method} {path}: {body_preview}"
+                f"GitHub API returned {response.status_code} for {method} {path}: {body_preview}",
+                status_code=response.status_code,
             )
         return response
 
@@ -292,41 +183,71 @@ class GitHubClient:
             return raw_bytes.decode("utf-8")
         raise GitHubApiError(f"Unexpected GitHub contents payload for '{clean_path}'.")
 
-    def upsert_sticky_comment(self, repo: str, pr_number: int, body: str) -> tuple[int, str]:
-        """Create or update the single sticky PR comment identified by STICKY_COMMENT_MARKER (REQ-08)."""
-        existing_id: int | None = None
+    def find_prior_review_state(
+        self, repo: str, pr_number: int, *, reviewer_login: str
+    ) -> PriorReviewState | None:
+        """Return state from the latest marker-bearing review authored by `reviewer_login` (REQ-08)."""
+        latest: PriorReviewState | None = None
         page = 1
         while True:
             resp = self._request(
                 "GET",
-                f"/repos/{repo}/issues/{pr_number}/comments",
+                f"/repos/{repo}/pulls/{pr_number}/reviews",
                 params={"per_page": 100, "page": page},
             )
-            comments = resp.json()
-            if not comments:
+            batch = resp.json()
+            if not batch:
                 break
-            for comment in comments:
-                comment_body = comment.get("body", "")
-                if isinstance(comment_body, str) and STICKY_COMMENT_MARKER in comment_body:
-                    existing_id = int(comment["id"])
-                    break
-            if existing_id is not None or len(comments) < 100:
+            for review in batch:
+                author = (review.get("user") or {}).get("login", "")
+                body = review.get("body") or ""
+                if author != reviewer_login or not isinstance(body, str):
+                    continue
+                state = decode_state_marker(body)
+                if state is not None:
+                    latest = state
+            if len(batch) < 100:
                 break
             page += 1
+        return latest
 
-        if existing_id is not None:
-            patch_resp = self._request(
-                "PATCH",
-                f"/repos/{repo}/issues/comments/{existing_id}",
-                json_body={"body": body},
-            )
-            updated_id = int(patch_resp.json().get("id", existing_id))
-            return updated_id, "updated"
+    def fetch_compare_diff(self, repo: str, base_sha: str, head_sha: str) -> str | None:
+        """Return the `base...head` unified diff, or None when `base` is not an ancestor (REQ-11)."""
+        path = f"/repos/{repo}/compare/{base_sha}...{head_sha}"
+        meta = self._request("GET", path, params={"per_page": 1}, allow_404=True)
+        if meta.status_code == 404 or meta.json().get("status") not in ("ahead", "identical"):
+            return None
+        return self._request("GET", path, headers={"Accept": "application/vnd.github.v3.diff"}).text
 
-        create_resp = self._request(
-            "POST",
-            f"/repos/{repo}/issues/{pr_number}/comments",
-            json_body={"body": body},
-        )
-        created_id = int(create_resp.json()["id"])
-        return created_id, "created"
+    def submit_review(
+        self,
+        repo: str,
+        pr_number: int,
+        *,
+        commit_sha: str,
+        attempts: list[ReviewAttempt],
+    ) -> tuple[int, ReviewEvent]:
+        """Submit the first attempt GitHub accepts, falling back on `422` (TC-015)."""
+        last_error: GitHubApiError | None = None
+        for attempt in attempts:
+            payload: dict[str, Any] = {
+                "commit_id": commit_sha,
+                "event": attempt.event.value,
+                "body": attempt.body,
+            }
+            if attempt.comments:
+                payload["comments"] = [
+                    {"path": c.path, "line": c.line, "side": "RIGHT", "body": c.body}
+                    for c in attempt.comments
+                ]
+            try:
+                resp = self._request(
+                    "POST", f"/repos/{repo}/pulls/{pr_number}/reviews", json_body=payload
+                )
+            except GitHubApiError as exc:
+                if exc.status_code != 422:
+                    raise
+                last_error = exc
+                continue
+            return int(resp.json()["id"]), attempt.event
+        raise last_error or GitHubApiError("No review submission attempts were provided.")

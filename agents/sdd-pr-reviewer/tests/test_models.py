@@ -49,7 +49,7 @@ def test_review_request_rejects_invalid_inputs(kwargs: dict[str, object]) -> Non
 def test_review_result_contract_json_matches_spec_schema() -> None:
     result = ReviewResult(
         verdict=Verdict.REQUEST_CHANGES,
-        exit_code=ExitCode.BLOCKED,
+        exit_code=ExitCode.PASS,
         checked_spec_paths=["specs/01_example.md"],
         profiles_applied=["sdd-core", "terraform-terragrunt"],
         coverage_gaps=[

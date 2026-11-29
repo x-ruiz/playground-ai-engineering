@@ -42,8 +42,7 @@ def test_tc012_adk_agent_delegates_to_shared_engine() -> None:
             discovered_specs=["specs/01_sdd_pr_reviewer.md"],
             profiles_applied=["sdd-core", "python"],
             token_usage=TokenUsage(prompt_tokens=100, output_tokens=20, total_tokens=120, llm_calls=1),
-            sticky_comment="<!-- sdd-pr-reviewer:sticky -->\n## OK\n",
-            comment_action="dry_run",
+            review_body="## OK\n",
         )
 
     agent = build_agent(model="gemini-2.5-flash", review_runner=fake_runner)
@@ -74,6 +73,8 @@ def test_tc012_adk_agent_delegates_to_shared_engine() -> None:
     assert output["exit_code"] == 0
     assert output["profiles_applied"] == ["sdd-core", "python"]
     assert output["token_usage"]["llm_calls"] == 1
+    assert output["review_body"] == "## OK\n"
+    assert output["review_event"] is None
 
 
 def test_tc012_reusable_github_workflow_schema_is_valid() -> None:
@@ -98,6 +99,8 @@ def test_tc012_reusable_github_workflow_schema_is_valid() -> None:
     secrets = wc["secrets"]
     assert "GEMINI_API_KEY" in secrets
     assert secrets["GEMINI_API_KEY"]["required"] is True
+    assert secrets["SDD_REVIEWER_APP_ID"]["required"] is False
+    assert secrets["SDD_REVIEWER_APP_PRIVATE_KEY"]["required"] is False
 
     perms = data["permissions"]
     assert perms["contents"] == "read"
@@ -111,6 +114,31 @@ def test_tc012_reusable_github_workflow_schema_is_valid() -> None:
     assert checkout_step["with"]["ref"] == "${{ job.workflow_sha }}"
     run_scripts = "\n".join(str(step.get("run", "")) for step in steps)
     assert "sdd-pr-review" in run_scripts
+    assert "--force" in run_scripts
+
+
+def test_tc016_workflow_mints_app_token_with_github_token_fallback() -> None:
+    """TC-016 (REQ-12): App token when both secrets exist; otherwise github.token + github-actions[bot]."""
+    workflow_path = _find_repo_root() / ".github" / "workflows" / "sdd-pr-review.yml"
+    job = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))["jobs"]["review"]
+
+    has_app = job["env"]["HAS_REVIEWER_APP"]
+    assert "secrets.SDD_REVIEWER_APP_ID != ''" in has_app
+    assert "secrets.SDD_REVIEWER_APP_PRIVATE_KEY != ''" in has_app
+
+    steps = job["steps"]
+    mint = next(s for s in steps if str(s.get("uses", "")).startswith("actions/create-github-app-token@"))
+    assert mint["id"] == "app-token"
+    assert mint["if"] == "env.HAS_REVIEWER_APP == 'true'"
+    assert mint["with"]["app-id"] == "${{ secrets.SDD_REVIEWER_APP_ID }}"
+    assert mint["with"]["private-key"] == "${{ secrets.SDD_REVIEWER_APP_PRIVATE_KEY }}"
+    assert steps.index(mint) < next(i for i, s in enumerate(steps) if "sdd-pr-review" in str(s.get("run", "")))
+
+    run_env = next(s for s in steps if "sdd-pr-review" in str(s.get("run", "")))["env"]
+    assert run_env["GITHUB_TOKEN"] == "${{ steps.app-token.outputs.token || github.token }}"
+    assert "steps.app-token.outputs.app-slug" in run_env["SDD_REVIEWER_LOGIN"]
+    assert "'github-actions[bot]'" in run_env["SDD_REVIEWER_LOGIN"]
+    assert "PRIVATE_KEY" not in str(run_env)
 
 
 def test_cli_dry_run_and_json_output(capsys: pytest.CaptureFixture[str]) -> None:
@@ -124,8 +152,7 @@ def test_cli_dry_run_and_json_output(capsys: pytest.CaptureFixture[str]) -> None
             exit_code=ExitCode.PASS,
             checked_spec_paths=["specs", "sub/specs"],
             profiles_applied=["sdd-core"],
-            sticky_comment="<!-- sdd-pr-reviewer:sticky -->\n## PASS\n",
-            comment_action="dry_run",
+            review_body="## PASS\n",
         )
 
     code = main(
@@ -167,7 +194,7 @@ def test_cli_operational_error_exits_2_without_secret_leak(
     assert "[REDACTED]" in err_payload["message"]
 
 
-def test_cli_local_repo_missing_specs_exits_1(
+def test_cli_local_repo_missing_specs_requests_changes_but_exits_0(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     diff_file = tmp_path / "pr.diff"
@@ -182,7 +209,19 @@ def test_cli_local_repo_missing_specs_exits_1(
             "--dry-run",
         ]
     )
-    assert code == int(ExitCode.BLOCKED)
+    assert code == int(ExitCode.PASS)
     captured = capsys.readouterr()
-    assert "<!-- sdd-pr-reviewer:sticky -->" in captured.out
-    assert "[dry-run] exit_code=1" in captured.out
+    assert "<!-- sdd-pr-reviewer:review state=" in captured.out
+    assert "`REQUEST_CHANGES`" in captured.out
+    assert "[dry-run] exit_code=0 verdict=REQUEST_CHANGES" in captured.out
+
+
+def test_cli_force_flag_reaches_review_request() -> None:
+    seen: list[ReviewRequest] = []
+
+    def fake_runner(req: ReviewRequest) -> ReviewResult:
+        seen.append(req)
+        return ReviewResult(verdict=Verdict.APPROVE, review_body="ok\n")
+
+    assert main(["--repo", "x-ruiz/demo", "--pr", "2", "--force"], github_runner=fake_runner) == 0
+    assert seen[0].force is True

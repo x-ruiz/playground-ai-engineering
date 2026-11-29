@@ -15,9 +15,9 @@ SUPPORTED_STACK_PROFILES: tuple[str, ...] = ("terraform-terragrunt", "java", "py
 DEFAULT_SPEC_DIRS: tuple[str, ...] = ("specs",)
 DEFAULT_MODEL = "gemini-2.5-flash"
 DEFAULT_MAX_DIFF_CHARS = 60_000
-OVERRIDE_HIGH_LABEL = "override-high"
 SDD_REVIEW_LABEL = "sdd-review"
-STICKY_COMMENT_MARKER = "<!-- sdd-pr-reviewer:sticky -->"
+REVIEW_STATE_MARKER_PREFIX = "<!-- sdd-pr-reviewer:review state="
+DEFAULT_REVIEWER_LOGIN = "github-actions[bot]"
 
 _REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
@@ -26,7 +26,6 @@ class ExitCode(IntEnum):
     """CLI exit codes defined in Spec 01 §4.3."""
 
     PASS = 0
-    BLOCKED = 1
     OPERATIONAL_ERROR = 2
 
 
@@ -40,10 +39,18 @@ class Severity(StrEnum):
 
 
 class Verdict(StrEnum):
-    """Overall PR review verdict."""
+    """Overall PR review verdict (advisory; maps to the GitHub review event)."""
 
     APPROVE = "APPROVE"
     REQUEST_CHANGES = "REQUEST_CHANGES"
+
+
+class ReviewEvent(StrEnum):
+    """GitHub pull request review event actually submitted."""
+
+    APPROVE = "APPROVE"
+    REQUEST_CHANGES = "REQUEST_CHANGES"
+    COMMENT = "COMMENT"
 
 
 class CoverageStatus(StrEnum):
@@ -74,12 +81,16 @@ class EvaluatorError(OperationalError):
 class GitHubApiError(OperationalError):
     """Raised when GitHub REST API interactions fail."""
 
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
 
 def redact_secrets(text: str, extra_secrets: Iterable[str] = ()) -> str:
     """Scrub known credential values from error messages and diagnostics."""
     redacted = text
     candidates: list[str] = []
-    for env_name in ("GEMINI_API_KEY", "GITHUB_TOKEN"):
+    for env_name in ("GEMINI_API_KEY", "GITHUB_TOKEN", "SDD_REVIEWER_APP_PRIVATE_KEY"):
         value = os.environ.get(env_name, "")
         if value:
             candidates.append(value)
@@ -103,6 +114,7 @@ class ReviewRequest(BaseModel):
     model: str = DEFAULT_MODEL
     max_diff_chars: int = DEFAULT_MAX_DIFF_CHARS
     dry_run: bool = False
+    force: bool = False
 
     @field_validator("repo")
     @classmethod
@@ -240,27 +252,50 @@ class PullRequestContext(BaseModel):
     readme_content: str | None = None
 
 
+class InlineComment(BaseModel):
+    """Finding anchored to a changed line on the PR head (RIGHT side)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    path: str
+    line: int
+    body: str
+
+
+class PriorReviewState(BaseModel):
+    """State embedded in the reviewer's previous review (REQ-08, REQ-11)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sha: str
+    verdict: Verdict = Verdict.APPROVE
+    llm_findings: list[Finding] = Field(default_factory=list)
+
+
 class ReviewResult(BaseModel):
     """Complete output of an SDD PR review run."""
 
     model_config = ConfigDict(frozen=True)
 
     verdict: Verdict
-    exit_code: ExitCode
+    exit_code: ExitCode = ExitCode.PASS
+    reviewed_sha: str = ""
+    incremental_base_sha: str | None = None
+    skipped: bool = False
     checked_spec_paths: list[str] = Field(default_factory=list)
     discovered_specs: list[str] = Field(default_factory=list)
     profiles_applied: list[str] = Field(default_factory=list)
     coverage_gaps: list[CoverageGap] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
-    override_high_active: bool = False
-    override_high_applied: bool = False
-    critical_blocked_override: bool = False
+    llm_findings: list[Finding] = Field(default_factory=list)
+    carried_forward: list[Finding] = Field(default_factory=list)
     diff_truncated: bool = False
     excluded_files: list[str] = Field(default_factory=list)
     token_usage: TokenUsage = Field(default_factory=TokenUsage)
-    sticky_comment: str = ""
-    comment_id: int | None = None
-    comment_action: str | None = None
+    review_body: str = ""
+    inline_comments: list[InlineComment] = Field(default_factory=list)
+    review_id: int | None = None
+    review_event: ReviewEvent | None = None
 
     def to_contract_json(self) -> dict[str, Any]:
         """Serialize the public Spec 01 §4.5 JSON payload."""

@@ -3,6 +3,7 @@
 
 Usage:
     python3 create_app.py --bot claude --name x-ruiz-claude [--owner x-ruiz]
+    python3 create_app.py --bot sdd-reviewer --name x-ruiz-sdd-reviewer --preset sdd-reviewer
 
 What happens:
   1. A throwaway server starts on 127.0.0.1 and opens your browser to a page that
@@ -33,7 +34,7 @@ from pathlib import Path
 
 CONFIG_ROOT = Path(os.environ.get("GH_BOT_CONFIG", Path.home() / ".config" / "gh-bot"))
 
-PERMISSIONS = {
+AGENT_PERMISSIONS = {
     "metadata": "read",
     "contents": "write",        # create branches/files via API when needed
     "pull_requests": "write",   # open/edit PRs, review comments & replies
@@ -42,16 +43,29 @@ PERMISSIONS = {
     "actions": "read",          # read CI runs/logs (`gh run view`)
 }
 
+# Minimal permissions for the SDD PR Reviewer CI bot (Spec 01 §4.5): read code, submit PR reviews.
+SDD_REVIEWER_PERMISSIONS = {
+    "metadata": "read",
+    "contents": "read",
+    "pull_requests": "write",
+}
 
-def build_manifest(name: str, owner: str, redirect: str) -> dict:
+PRESETS = {
+    "agent": (AGENT_PERMISSIONS, "Agent bot identity ({name}) used by local coding agents to act on PRs."),
+    "sdd-reviewer": (SDD_REVIEWER_PERMISSIONS, "SDD PR Reviewer bot ({name}) that submits advisory PR reviews from CI."),
+}
+
+
+def build_manifest(name: str, owner: str, redirect: str, preset: str = "agent") -> dict:
+    permissions, description = PRESETS[preset]
     return {
         "name": name,
         "url": f"https://github.com/{owner}",
-        "description": f"Agent bot identity ({name}) used by local coding agents to act on PRs.",
+        "description": description.format(name=name),
         "redirect_url": redirect,
         "public": False,
         "hook_attributes": {"url": "https://example.com/unused", "active": False},
-        "default_permissions": PERMISSIONS,
+        "default_permissions": permissions,
         "default_events": [],
     }
 
@@ -85,6 +99,8 @@ def main() -> None:
     ap.add_argument("--bot", required=True, help="short local name, e.g. claude or agy")
     ap.add_argument("--name", required=True, help="GitHub App name, e.g. x-ruiz-claude")
     ap.add_argument("--owner", default="x-ruiz", help="GitHub user that owns the App")
+    ap.add_argument("--preset", choices=sorted(PRESETS), default="agent",
+                    help="permission set: 'agent' (default) or minimal 'sdd-reviewer'")
     ap.add_argument("--no-browser", action="store_true", help="print the URL instead of opening it")
     args = ap.parse_args()
 
@@ -111,7 +127,7 @@ def main() -> None:
             url = urllib.parse.urlparse(self.path)
             q = urllib.parse.parse_qs(url.query)
             if url.path == "/":
-                manifest = json.dumps(build_manifest(args.name, args.owner, f"{base}/callback"))
+                manifest = json.dumps(build_manifest(args.name, args.owner, f"{base}/callback", args.preset))
                 self._send(
                     "<!doctype html><title>Create GitHub App</title>"
                     f"<form id=f method=post action='https://github.com/settings/apps/new?state={state}'>"
