@@ -1,4 +1,4 @@
-"""CLI entrypoint (`sdd-pr-review`) for GitHub Actions CI gating and local dry runs."""
+"""CLI entrypoint (`sdd-pr-review`) for advisory GitHub PR reviews and local dry runs."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _parse_spec_dirs(raw_values: Sequence[str] | None) -> tuple[str, ...]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sdd-pr-review",
-        description="Single-shot Staff SDD PR Reviewer CLI & GitHub Actions merge gate.",
+        description="Single-shot Staff SDD PR Reviewer CLI submitting advisory GitHub PR reviews.",
     )
     parser.add_argument(
         "--repo",
@@ -81,7 +81,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Print sticky comment and exit decision without posting to GitHub.",
+        help="Print the review body, event, and inline comments without submitting to GitHub.",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Ignore prior review state: review the full PR diff even if this commit was already reviewed.",
     )
     parser.add_argument(
         "--json",
@@ -114,7 +119,7 @@ def main(
     *,
     github_runner: Callable[[ReviewRequest], ReviewResult] = run_github_review,
 ) -> int:
-    """Execute the CLI and return Spec 01 §4.3 ExitCode (`0`, `1`, or `2`)."""
+    """Execute the CLI and return Spec 01 §4.3 ExitCode (`0` on any completed review, `2` on errors)."""
     parser = build_parser()
     try:
         args = parser.parse_args(list(argv) if argv is not None else None)
@@ -131,6 +136,7 @@ def main(
             model=args.model,
             max_diff_chars=args.max_diff_chars,
             dry_run=bool(args.dry_run),
+            force=bool(args.force),
         )
 
         if args.local_repo is not None:
@@ -153,8 +159,10 @@ def main(
     if args.output_json:
         print(json.dumps(result.to_contract_json(), indent=2))
     else:
-        print(result.sticky_comment)
-        if request.dry_run:
+        print(result.review_body)
+        if request.dry_run and not result.skipped:
+            for comment in result.inline_comments:
+                print(f"[inline] {comment.path}:{comment.line} {comment.body.splitlines()[0]}")
             print(f"[dry-run] exit_code={int(result.exit_code)} verdict={result.verdict.value}")
 
     return int(result.exit_code)

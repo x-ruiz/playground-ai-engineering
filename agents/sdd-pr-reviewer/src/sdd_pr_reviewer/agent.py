@@ -20,9 +20,9 @@ from sdd_pr_reviewer.models import (
 _AGENT_INSTRUCTION = """You are an interactive Staff Software & Platform Engineer SDD PR Reviewer.
 
 When the user asks to review a GitHub pull request or inspect SDD compliance:
-1. Call `review_pull_request` with the target `repo` (`owner/name`) and `pr_number` (defaulting `dry_run=True` unless the user explicitly asks to post or update the sticky PR comment on GitHub).
-2. Summarize the verdict, exit gate status, checked spec paths, active stack profiles, token usage, and any `Critical`/`High`/`Minor`/`Nit` findings or `TC-*` coverage gaps returned by the core engine.
-3. Answer follow-up questions about how to resolve findings or satisfy missing spec invariants without fabricating code or bypassing `Critical` blockers.
+1. Call `review_pull_request` with the target `repo` (`owner/name`) and `pr_number` (defaulting `dry_run=True` unless the user explicitly asks to submit the PR review on GitHub).
+2. Summarize the advisory verdict, inline comments, checked spec paths, active stack profiles, token usage, and any `Critical`/`High`/`Minor`/`Nit` findings or `TC-*` coverage gaps returned by the core engine.
+3. Answer follow-up questions about how to resolve findings or satisfy missing spec invariants without fabricating code or downplaying `Critical` findings.
 """
 
 
@@ -51,7 +51,7 @@ def build_agent(
             profiles: 'auto' or comma-separated stack profiles ('terraform-terragrunt', 'java', 'python').
             model_id: Gemini Developer API model ID for the single-shot evaluator.
             max_diff_chars: Maximum filtered diff character budget sent to Gemini.
-            dry_run: When True, returns the rendered sticky comment without posting to GitHub.
+            dry_run: When True, returns the rendered review without submitting it to GitHub.
         """
         resolved_dirs = tuple(spec_dirs) if spec_dirs else DEFAULT_SPEC_DIRS
         request = ReviewRequest(
@@ -68,13 +68,15 @@ def build_agent(
             **result.to_contract_json(),
             "exit_code": int(result.exit_code),
             "discovered_specs": list(result.discovered_specs),
-            "override_high_applied": result.override_high_applied,
-            "critical_blocked_override": result.critical_blocked_override,
+            "reviewed_sha": result.reviewed_sha,
+            "incremental_base_sha": result.incremental_base_sha,
+            "skipped": result.skipped,
             "diff_truncated": result.diff_truncated,
             "token_usage": result.token_usage.model_dump(mode="json"),
-            "comment_id": result.comment_id,
-            "comment_action": result.comment_action,
-            "sticky_comment": result.sticky_comment,
+            "review_id": result.review_id,
+            "review_event": result.review_event.value if result.review_event else None,
+            "inline_comments": [c.model_dump(mode="json") for c in result.inline_comments],
+            "review_body": result.review_body,
         }
 
     resolved_model = model or os.environ.get("SDD_REVIEW_MODEL", DEFAULT_MODEL)

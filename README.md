@@ -12,6 +12,7 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 │   └── sdd-pr-reviewer/                       # Single-shot SDD Staff PR Reviewer + ADK agent
 │       ├── pyproject.toml
 │       ├── README.md
+│       ├── scripts/sync_secrets.sh            # Sync reviewer secrets into personal repos
 │       ├── specs/01_sdd_pr_reviewer.md
 │       ├── src/sdd_pr_reviewer/
 │       └── tests/
@@ -37,8 +38,9 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 
 | Type | Name | Docs | Description |
 | :--- | :--- | :--- | :--- |
+| `2026-11-28` | **SDD reviewer GitHub App & advisory PR reviews** | `sdd-pr-reviewer` now submits one native PR review per commit (inline comments, incremental delta re-reviews) as an optional reviewer GitHub App, with a required `--preset` (`ai-agent` for coding-agent bots, minimal `sdd-reviewer` for the CI reviewer) in `github-bot-identity/create_app.py` and a secret-sync script for personal repos. The CI exit-code gate and `override-high` were removed (advisory only). |
 | `2026-11-28` | **SDD PR Reviewer setup guide** | Added onboarding instructions to `agents/sdd-pr-reviewer/README.md` and linked them from the root README; the caller example now targets the incubating repository and grants `pull-requests: write`. |
-| **Agent** | [sdd-pr-reviewer](./agents/sdd-pr-reviewer/README.md) | [01_sdd_pr_reviewer.md](./agents/sdd-pr-reviewer/specs/01_sdd_pr_reviewer.md) | Dual-entrypoint SDD Staff PR Reviewer: zero-token missing-spec gate, deterministic pre-checks, composable stack profiles (`sdd-core`, `terraform-terragrunt`, `java`, `python`), single-shot Gemini Developer API evaluator, idempotent sticky PR comment, reusable GitHub Actions workflow, and thin Google ADK agent. |
+| **Agent** | [sdd-pr-reviewer](./agents/sdd-pr-reviewer/README.md) | [01_sdd_pr_reviewer.md](./agents/sdd-pr-reviewer/specs/01_sdd_pr_reviewer.md) | Dual-entrypoint SDD Staff PR Reviewer: zero-token missing-spec gate, deterministic pre-checks, composable stack profiles (`sdd-core`, `terraform-terragrunt`, `java`, `python`), single-shot Gemini Developer API evaluator, advisory native PR reviews (inline comments, one review per commit, incremental delta re-reviews) posted as the reviewer GitHub App bot, reusable GitHub Actions workflow, and thin Google ADK agent. |
 | **Skill** | [graduate-playground-project](./skills/graduate-playground-project/SKILL.md) | [graduation_checklist.md](./skills/graduate-playground-project/references/graduation_checklist.md) | End-to-end runbook for graduating a playground monorepo directory into a standalone repository: coupling/secret audit, `git subtree split` (or fresh init), CI/path decoupling, standalone `README.md` & `.gitignore`, local verification, optional `gh repo create`, and gated playground cleanup. |
 | **Skill** | [github-bot-identity](./skills/github-bot-identity/SKILL.md) | [gh-bot](./skills/github-bot-identity/scripts/gh-bot) | Per-agent GitHub App bot identities (`x-ruiz-claude[bot]`, `x-ruiz-agy[bot]`): one-click manifest-flow app creation plus a stdlib `gh-bot` wrapper that mints short-lived installation tokens so agents comment on and open PRs as themselves. |
 | **Skill** | [mermaid-diagrams](./skills/mermaid-diagrams/SKILL.md) | [theme_system.md](./skills/mermaid-diagrams/references/theme_system.md) | Generates high-contrast, dark-mode Mermaid diagrams in an Obsidian Violet (purple, black, graphite grey) theme tailored for Senior–Staff engineering specs, RFCs, READMEs, and Obsidian notes, backed by a deterministic stdlib validator. |
@@ -47,7 +49,7 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 
 ### Using the SDD PR Reviewer in Another Repository
 
-Add the reviewer as a GitHub Actions CI gate with one `GEMINI_API_KEY` secret, two labels, and a thin caller workflow. Follow the step-by-step guide: [Setup: Onboard a Repository to the CI Gate](./agents/sdd-pr-reviewer/README.md#setup-onboard-a-repository-to-the-ci-gate).
+Add the reviewer to any repository you own (no GitHub organization needed): create the reviewer GitHub App once, sync its secrets with `agents/sdd-pr-reviewer/scripts/sync_secrets.sh`, add the `sdd-review` label, and add a thin caller workflow. It posts advisory PR reviews (inline comments, incremental re-reviews) as `x-ruiz-sdd-reviewer[bot]`. Follow the step-by-step guide: [Setup: Onboard a Repository](./agents/sdd-pr-reviewer/README.md#setup-onboard-a-repository).
 
 ## Graduated Projects
 
