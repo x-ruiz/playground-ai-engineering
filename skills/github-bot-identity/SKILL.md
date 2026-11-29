@@ -56,7 +56,7 @@ python3 skills/github-bot-identity/scripts/create_app.py --bot claude --name x-r
 python3 skills/github-bot-identity/scripts/create_app.py --bot agy    --name x-ruiz-agy    --preset ai-agent
 # CI-only SDD PR Reviewer bot (minimal perms: metadata/contents read, pull requests write)
 python3 skills/github-bot-identity/scripts/create_app.py --bot sdd-reviewer --name x-ruiz-sdd-reviewer --preset sdd-reviewer
-# CI promotion bot (metadata read, contents + pull requests write); credentials are synced to CI repos by platform_gcp_org_bootstrap
+# CI promotion bot (metadata read, contents + pull requests write); credentials are synced to CI repos by platform-gcp-org-bootstrap
 python3 skills/github-bot-identity/scripts/create_app.py --bot promotion --name x-ruiz-promotion --preset promotion
 
 # 3. On the install page that opens, choose the repos the bot may act on, then verify
