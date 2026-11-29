@@ -6,7 +6,15 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 
 ```text
 <repo-root>/
+├── .github/workflows/
+│   └── sdd-pr-review.yml                      # Reusable workflow_call for SDD PR Reviewer
 ├── agents/                                    # Incubating Google ADK agents
+│   └── sdd-pr-reviewer/                       # Single-shot SDD Staff PR Reviewer + ADK agent
+│       ├── pyproject.toml
+│       ├── README.md
+│       ├── specs/01_sdd_pr_reviewer.md
+│       ├── src/sdd_pr_reviewer/
+│       └── tests/
 ├── skills/
 │   ├── install_skills.py                      # Cross-platform symlink installer for all skills under skills/
 │   ├── graduate-playground-project/           # Graduate a playground subdirectory into a standalone repo
@@ -29,6 +37,7 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 
 | Type | Name | Docs | Description |
 | :--- | :--- | :--- | :--- |
+| **Agent** | [sdd-pr-reviewer](./agents/sdd-pr-reviewer/README.md) | [01_sdd_pr_reviewer.md](./agents/sdd-pr-reviewer/specs/01_sdd_pr_reviewer.md) | Dual-entrypoint SDD Staff PR Reviewer: zero-token missing-spec gate, deterministic pre-checks, composable stack profiles (`sdd-core`, `terraform-terragrunt`, `java`, `python`), single-shot Gemini Developer API evaluator, idempotent sticky PR comment, reusable GitHub Actions workflow, and thin Google ADK agent. |
 | **Skill** | [graduate-playground-project](./skills/graduate-playground-project/SKILL.md) | [graduation_checklist.md](./skills/graduate-playground-project/references/graduation_checklist.md) | End-to-end runbook for graduating a playground monorepo directory into a standalone repository: coupling/secret audit, `git subtree split` (or fresh init), CI/path decoupling, standalone `README.md` & `.gitignore`, local verification, optional `gh repo create`, and gated playground cleanup. |
 | **Skill** | [mermaid-diagrams](./skills/mermaid-diagrams/SKILL.md) | [theme_system.md](./skills/mermaid-diagrams/references/theme_system.md) | Generates high-contrast, dark-mode Mermaid diagrams in an Obsidian Violet (purple, black, graphite grey) theme tailored for Senior–Staff engineering specs, RFCs, READMEs, and Obsidian notes, backed by a deterministic stdlib validator. |
 | **Skill** | [spec-driven-development](./skills/spec-driven-development/SKILL.md) | [spec_template.md](./skills/spec-driven-development/references/spec_template.md) | Language-agnostic Spec-Driven Development coach: read-only repo survey, 1–2 round interview, implementation-free spec in `specs/`, and strict Staff Engineer `git diff` review. |
@@ -57,3 +66,9 @@ python3 skills/install_skills.py --check
 
 - **New skill:** Create `skills/<skill-name>/SKILL.md` (plus optional `references/`, `scripts/`, `assets/`), then run `python3 skills/install_skills.py --force`.
 - **New agent:** Create `agents/<agent-name>/` with its own `pyproject.toml` and ADK package, loading any shared skills from `skills/<skill-name>/`.
+
+## Changelog
+
+| Date | Change | Scope / Details |
+| :--- | :--- | :--- |
+| `2026-11-28` | **Add `sdd-pr-reviewer` agent & CI gate** | Implemented `agents/sdd-pr-reviewer` and reusable `.github/workflows/sdd-pr-review.yml` per `Spec 01` (shallow spec gate, composable stack profiles, single-shot Gemini evaluator, sticky PR comment, and thin ADK agent). |

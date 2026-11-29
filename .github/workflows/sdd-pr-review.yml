@@ -1,0 +1,97 @@
+name: SDD PR Review
+
+on:
+  workflow_call:
+    inputs:
+      profiles:
+        description: "Rubric profiles: 'auto' or comma list (terraform-terragrunt,java,python)"
+        required: false
+        type: string
+        default: auto
+      spec_dirs:
+        description: "Comma-separated repo-relative spec directories to shallow-scan for NN_*.md"
+        required: false
+        type: string
+        default: specs
+      model:
+        description: "Gemini Developer API model ID"
+        required: false
+        type: string
+        default: gemini-2.5-flash
+      max_diff_chars:
+        description: "Maximum filtered diff characters sent to Gemini"
+        required: false
+        type: number
+        default: 60000
+      dry_run:
+        description: "Render review output without posting a sticky PR comment"
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      GEMINI_API_KEY:
+        description: "Gemini Developer API key (never logged or printed)"
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    name: SDD Staff PR Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve Pull Request Number
+        id: pr
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "issue_comment" ] && [ "${{ github.event.issue.pull_request != null }}" = "true" ]; then
+            echo "number=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Unsupported trigger event '${{ github.event_name }}'. Trigger from pull_request or PR issue_comment."
+            exit 2
+          fi
+
+      - name: Checkout SDD PR Reviewer
+        uses: actions/checkout@v4
+        with:
+          repository: x-ruiz/agent-sdd-pr-reviewer
+          ref: main
+          path: .sdd-pr-reviewer
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Run Single-Shot SDD PR Review
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEW_PROFILES: ${{ inputs.profiles }}
+          REVIEW_SPEC_DIRS: ${{ inputs.spec_dirs }}
+          REVIEW_MODEL: ${{ inputs.model }}
+          REVIEW_MAX_DIFF_CHARS: ${{ inputs.max_diff_chars }}
+          REVIEW_DRY_RUN: ${{ inputs.dry_run }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          PKG_DIR=".sdd-pr-reviewer"
+          if [ -f ".sdd-pr-reviewer/agents/sdd-pr-reviewer/pyproject.toml" ]; then
+            PKG_DIR=".sdd-pr-reviewer/agents/sdd-pr-reviewer"
+          fi
+          DRY_RUN_FLAG=""
+          if [ "$REVIEW_DRY_RUN" = "true" ]; then
+            DRY_RUN_FLAG="--dry-run"
+          fi
+          uv run --directory "$PKG_DIR" sdd-pr-review \
+            --repo "$GITHUB_REPOSITORY" \
+            --pr "$PR_NUMBER" \
+            --spec-dirs "$REVIEW_SPEC_DIRS" \
+            --profiles "$REVIEW_PROFILES" \
+            --model "$REVIEW_MODEL" \
+            --max-diff-chars "$REVIEW_MAX_DIFF_CHARS" \
+            $DRY_RUN_FLAG
