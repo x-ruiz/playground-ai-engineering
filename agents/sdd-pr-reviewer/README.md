@@ -9,7 +9,7 @@ Dual-entrypoint, token-efficient Staff PR Reviewer implementing [Spec 01](./spec
 
 The reviewer is **advisory**: it never fails CI because of findings. Repository CI owns syntax, build, and test gates. To override a bot review, dismiss it on the PR.
 
-## Quick Start
+## Set Up: Local Environment
 
 ```bash
 cd agents/sdd-pr-reviewer
