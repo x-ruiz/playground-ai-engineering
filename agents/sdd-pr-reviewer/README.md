@@ -68,7 +68,7 @@ Onboarding takes a few secrets, one label, and one thin caller workflow. Nothing
 
 ### 1. Create the reviewer GitHub App (once, optional but recommended)
 
-The App gives reviews their own bot identity and their own API rate limit. Skip this step to post as `github-actions[bot]` instead.
+The App gives reviews their own bot identity and their own API rate limit. It uses the repo's [`github-bot-identity`](../../skills/github-bot-identity/SKILL.md) tooling (setup guide: [`skills/github-bot-identity/README.md`](../../skills/github-bot-identity/README.md)). Skip this step to post as `github-actions[bot]` instead.
 
 ```bash
 # From the repository root: opens your browser; click "Create GitHub App"
