@@ -83,6 +83,7 @@ python3 skills/install_skills.py --check
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
+| `2026-11-29` | **Graduation accepts the `foundation-*` prefix** | `graduate-playground-project` Guardrail 6 and checklist §4 regex now allow `foundation-` (org-level base, one per cloud, e.g. `foundation-google-cloud`), matching the profile repo convention. |
 | `2026-11-29` | **Org bootstrap renamed to `foundation-google-cloud`** | References updated from `x-ruiz/platform-gcp-org-bootstrap` to [`x-ruiz/foundation-google-cloud`](https://github.com/x-ruiz/foundation-google-cloud) (GCF, Google Cloud Foundation): a foundation that platforms build on. Names only; synced variable/secret names and live resources are unchanged. |
 | `2026-11-29` | **Graduation enforces kebab-case repo names** | `graduate-playground-project` gains Guardrail 6: target repos must match `^(playground|project|platform|sdk|agent|tutorial)-[a-z0-9]+(-[a-z0-9]+)*$` (snake_case source dirs are converted; non-conforming requests are refused with a conforming alternative), re-validated before `gh repo create` (checklist §4). Bootstrap references renamed to `platform-gcp-org-bootstrap`. |
 | `2026-11-29` | **Run the SDD reviewer CLI with `uv run --no-editable`** | On macOS the editable install's `.pth` file gets the hidden flag, and Python 3.12.14 skips hidden `.pth` files, so `sdd-pr-review` failed with `ModuleNotFoundError`. The `sdd-reviewer-onboarding` skill and the agent README now use `uv run --no-editable sdd-pr-review …` and explain why. |

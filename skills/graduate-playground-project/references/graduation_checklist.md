@@ -117,7 +117,7 @@ git -C "${TARGET_REPO}" commit -m "chore: initial standalone extraction from ${S
 2. Validate the name (SKILL.md Guardrail 6) and stop on failure, without creating anything:
    ```bash
    NEW_REPO_NAME="<new-repo-name>"
-   [[ "$NEW_REPO_NAME" =~ ^(playground|project|platform|sdk|agent|tutorial)-[a-z0-9]+(-[a-z0-9]+)*$ ]] \
+   [[ "$NEW_REPO_NAME" =~ ^(playground|foundation|project|platform|sdk|agent|tutorial)-[a-z0-9]+(-[a-z0-9]+)*$ ]] \
      || { echo "ERROR: '$NEW_REPO_NAME' is not kebab-case with a playground/project/platform/sdk/agent/tutorial prefix" >&2; exit 1; }
    ```
 3. Confirm repository visibility (`--private` or `--public`) explicitly with the user before running:
