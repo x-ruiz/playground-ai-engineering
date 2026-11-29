@@ -41,7 +41,7 @@ AGENT_PERMISSIONS = {
     "pull_requests": "write",   # open/edit PRs, review comments & replies
     "issues": "write",          # PR timeline comments (`gh pr comment`)
     "checks": "read",
-    "actions": "read",          # read CI runs/logs (`gh run view`)
+    "actions": "write",         # read CI runs/logs and dispatch workflows (`gh run view`, `gh workflow run`)
 }
 
 # Minimal permissions for the SDD PR Reviewer CI bot (Spec 01 §4.5): read code, submit PR reviews.
