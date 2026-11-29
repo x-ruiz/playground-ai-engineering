@@ -25,12 +25,14 @@ export GITHUB_TOKEN="<github-token-with-pr-write-and-contents-read>"
 
 ### CLI Usage
 
+> Run the CLI with `uv run --no-editable`. `--no-editable` installs the package into `.venv` instead of linking it with a `.pth` file. Recent Python releases (e.g. 3.12.14) skip `.pth` files that macOS has flagged hidden, which breaks the default editable install with `ModuleNotFoundError: No module named 'sdd_pr_reviewer'`.
+
 ```bash
 # Dry-run review of a GitHub PR (prints the review body, inline comments, and verdict without submitting)
-uv run sdd-pr-review --repo owner/repo --pr 12 --dry-run
+uv run --no-editable sdd-pr-review --repo owner/repo --pr 12 --dry-run
 
 # Live review with explicit spec paths and stack profiles
-uv run sdd-pr-review \
+uv run --no-editable sdd-pr-review \
   --repo owner/repo \
   --pr 12 \
   --spec-dirs specs \
@@ -39,7 +41,7 @@ uv run sdd-pr-review \
   --max-diff-chars 60000
 
 # Fresh full review even if this commit was already reviewed
-uv run sdd-pr-review --repo owner/repo --pr 12 --force
+uv run --no-editable sdd-pr-review --repo owner/repo --pr 12 --force
 ```
 
 Set `SDD_REVIEWER_LOGIN` to the login whose earlier reviews count as review state (default `github-actions[bot]`; the workflow sets it to the App's `<slug>[bot]`).
@@ -86,10 +88,10 @@ One command handles the rest. It prints a plan first and changes nothing until y
 cd agents/sdd-pr-reviewer
 
 # Plan only: shows what would be created, updated, or skipped
-uv run sdd-pr-review onboard --repo <owner>/<repo> --bot claude
+uv run --no-editable sdd-pr-review onboard --repo <owner>/<repo> --bot claude
 
 # Apply: prompts for GEMINI_API_KEY (hidden) unless it is exported
-uv run sdd-pr-review onboard --repo <owner>/<repo> --bot claude --apply
+uv run --no-editable sdd-pr-review onboard --repo <owner>/<repo> --bot claude --apply
 ```
 
 | Step | What it does |

@@ -18,14 +18,15 @@ Never reimplement its steps by hand.
 
 1. **Plan (no changes).** From `agents/sdd-pr-reviewer/`:
    ```bash
-   uv run sdd-pr-review onboard --repo <owner>/<name> --bot <your-bot-key>
+   uv run --no-editable sdd-pr-review onboard --repo <owner>/<name> --bot <your-bot-key>
    ```
+   Always pass `--no-editable`. `--no-editable` installs the package into `.venv` instead of linking it with a `.pth` file. Recent Python releases (e.g. 3.12.14) skip `.pth` files that macOS has flagged hidden, which breaks the default editable install with `ModuleNotFoundError: No module named 'sdd_pr_reviewer'`.
    Use your own bot key (`claude` or `agy`) so the PR is authored by your bot.
 2. **Show the plan** to the user exactly as printed (one line per step: `label`, `secrets`,
    `caller_workflow`, `specs_template`) and ask for confirmation.
 3. **Apply** only after the user confirms:
    ```bash
-   uv run sdd-pr-review onboard --repo <owner>/<name> --bot <your-bot-key> --apply
+   uv run --no-editable sdd-pr-review onboard --repo <owner>/<name> --bot <your-bot-key> --apply
    ```
    The secrets step prompts for `GEMINI_API_KEY` with hidden input unless it is exported. If the
    agent cannot supply that interactively, ask the user to run the command themselves with a
