@@ -4,6 +4,7 @@
 Usage:
     python3 create_app.py --bot claude --name x-ruiz-claude --preset ai-agent [--owner x-ruiz]
     python3 create_app.py --bot sdd-reviewer --name x-ruiz-sdd-reviewer --preset sdd-reviewer
+    python3 create_app.py --bot promotion --name x-ruiz-promotion --preset promotion
 
 What happens:
   1. A throwaway server starts on 127.0.0.1 and opens your browser to a page that
@@ -50,9 +51,18 @@ SDD_REVIEWER_PERMISSIONS = {
     "pull_requests": "write",
 }
 
+# CI promotion bot: workflows mint its token (actions/create-github-app-token) to push release
+# branches/tags and open Promotion PRs that, unlike GITHUB_TOKEN PRs, trigger pull_request CI.
+PROMOTION_PERMISSIONS = {
+    "metadata": "read",
+    "contents": "write",
+    "pull_requests": "write",
+}
+
 PRESETS = {
     "ai-agent": (AGENT_PERMISSIONS, "AI agent bot identity ({name}) used by local coding agents to act on PRs."),
     "sdd-reviewer": (SDD_REVIEWER_PERMISSIONS, "SDD PR Reviewer bot ({name}) that submits advisory PR reviews from CI."),
+    "promotion": (PROMOTION_PERMISSIONS, "CI promotion bot ({name}) that opens release Promotion PRs from GitHub Actions."),
 }
 
 
@@ -100,7 +110,7 @@ def main() -> None:
     ap.add_argument("--name", required=True, help="GitHub App name, e.g. x-ruiz-claude")
     ap.add_argument("--owner", default="x-ruiz", help="GitHub user that owns the App")
     ap.add_argument("--preset", choices=sorted(PRESETS), required=True,
-                    help="permission set: 'ai-agent' (Claude/agy-style coding bots) or minimal 'sdd-reviewer' (CI reviewer)")
+                    help="permission set: 'ai-agent' (Claude/agy-style coding bots), minimal 'sdd-reviewer' (CI reviewer), or 'promotion' (CI Promotion PRs)")
     ap.add_argument("--no-browser", action="store_true", help="print the URL instead of opening it")
     args = ap.parse_args()
 
