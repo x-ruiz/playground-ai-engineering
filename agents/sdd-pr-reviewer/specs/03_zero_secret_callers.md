@@ -1,4 +1,4 @@
-# Spec 03: Zero-Secret Callers via the Secret Manager Platform
+# Spec 03: Zero-Secret Callers via the Secret Management Platform
 
 | Field | Value |
 | :--- | :--- |
@@ -13,7 +13,7 @@
 ## 1. Overview & Design
 
 ### TL;DR
-Today every repository that runs the reviewer holds its own copy of `GEMINI_API_KEY` and the reviewer App credentials, copied in by Spec 02's interim `secrets` step. This spec makes the reusable workflow fetch those secrets itself from the **Secret Manager Platform (SMP)**, logging in with the job's GitHub OIDC token. Caller repositories then hold zero secrets and onboarding stops copying credentials. SMP's store, trust rules, and outputs are defined in SMP Spec 01; this spec covers only the reviewer's side.
+Today every repository that runs the reviewer holds its own copy of `GEMINI_API_KEY` and the reviewer App credentials, copied in by Spec 02's interim `secrets` step. This spec makes the reusable workflow fetch those secrets itself from the **Secret Management Platform (SMP)**, logging in with the job's GitHub OIDC token. Caller repositories then hold zero secrets and onboarding stops copying credentials. SMP's store, trust rules, and outputs are defined in SMP Spec 01; this spec covers only the reviewer's side.
 
 ### Mental Model
 - **Before:** caller repo secrets → `secrets:` block → reviewer.
