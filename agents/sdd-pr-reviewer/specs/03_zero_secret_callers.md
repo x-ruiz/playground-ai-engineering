@@ -6,7 +6,7 @@
 | **Owner** | Xavier Ruiz |
 | **Component** | `.github/workflows/sdd-pr-review.yml` · `sdd-pr-review onboard` caller template |
 | **Archetype / Tier** | Infrastructure & GitOps Contract · Full Spec (`7 TCs`) |
-| **Depends On** | [`01_sdd_pr_reviewer.md`](./01_sdd_pr_reviewer.md) · [`02_repo_onboarding.md`](./02_repo_onboarding.md) · [USP Spec 01: Secrets Store & GitHub OIDC Trust](https://github.com/x-ruiz/playground-information-security/blob/main/platform_unified_secrets/specs/01_secrets_store_and_oidc_trust.md) |
+| **Depends On** | [`01_sdd_pr_reviewer.md`](./01_sdd_pr_reviewer.md) · [`02_repo_onboarding.md`](./02_repo_onboarding.md) · [USP Spec 01: Secrets Store & GitHub OIDC Trust](https://github.com/x-ruiz/playground-information-security/blob/main/platform-unified-secrets/specs/01_secrets_store_and_oidc_trust.md) |
 
 ---
 
