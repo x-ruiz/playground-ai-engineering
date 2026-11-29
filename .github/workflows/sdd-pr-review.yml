@@ -24,7 +24,7 @@ on:
         type: number
         default: 60000
       dry_run:
-        description: "Render review output without posting a sticky PR comment"
+        description: "Render the review in the job log without submitting it to the PR"
         required: false
         type: boolean
         default: false
@@ -32,6 +32,12 @@ on:
       GEMINI_API_KEY:
         description: "Gemini Developer API key (never logged or printed)"
         required: true
+      SDD_REVIEWER_APP_ID:
+        description: "Reviewer GitHub App ID (optional; reviews post as the App bot when set with the private key)"
+        required: false
+      SDD_REVIEWER_APP_PRIVATE_KEY:
+        description: "Reviewer GitHub App private key PEM (optional; never logged or printed)"
+        required: false
 
 permissions:
   contents: read
@@ -39,8 +45,10 @@ permissions:
 
 jobs:
   review:
-    name: SDD Staff PR Gate
+    name: SDD Staff PR Review
     runs-on: ubuntu-latest
+    env:
+      HAS_REVIEWER_APP: ${{ secrets.SDD_REVIEWER_APP_ID != '' && secrets.SDD_REVIEWER_APP_PRIVATE_KEY != '' }}
     steps:
       - name: Resolve Pull Request Number
         id: pr
@@ -62,6 +70,14 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: .sdd-pr-reviewer
 
+      - name: Mint Reviewer App Token
+        id: app-token
+        if: env.HAS_REVIEWER_APP == 'true'
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.SDD_REVIEWER_APP_ID }}
+          private-key: ${{ secrets.SDD_REVIEWER_APP_PRIVATE_KEY }}
+
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
         with:
@@ -71,7 +87,9 @@ jobs:
         shell: bash
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          SDD_REVIEWER_LOGIN: ${{ steps.app-token.outputs.app-slug && format('{0}[bot]', steps.app-token.outputs.app-slug) || 'github-actions[bot]' }}
+          REVIEW_FORCE: ${{ github.event_name == 'issue_comment' }}
           REVIEW_PROFILES: ${{ inputs.profiles }}
           REVIEW_SPEC_DIRS: ${{ inputs.spec_dirs }}
           REVIEW_MODEL: ${{ inputs.model }}
@@ -87,6 +105,11 @@ jobs:
           if [ "$REVIEW_DRY_RUN" = "true" ]; then
             DRY_RUN_FLAG="--dry-run"
           fi
+          # `/review` comments request a fresh full review; label/push runs are incremental.
+          FORCE_FLAG=""
+          if [ "$REVIEW_FORCE" = "true" ]; then
+            FORCE_FLAG="--force"
+          fi
           uv run --directory "$PKG_DIR" sdd-pr-review \
             --repo "$GITHUB_REPOSITORY" \
             --pr "$PR_NUMBER" \
@@ -94,4 +117,4 @@ jobs:
             --profiles "$REVIEW_PROFILES" \
             --model "$REVIEW_MODEL" \
             --max-diff-chars "$REVIEW_MAX_DIFF_CHARS" \
-            $DRY_RUN_FLAG
+            $DRY_RUN_FLAG $FORCE_FLAG

@@ -43,6 +43,8 @@ class SingleShotEvaluatorProtocol(Protocol):
         rubrics: Mapping[str, str],
         precheck_findings: Sequence[Finding],
         model: str = DEFAULT_MODEL,
+        prior_findings: Sequence[Finding] = (),
+        incremental: bool = False,
     ) -> tuple[EvaluatorPayload, TokenUsage]: ...
 
 
@@ -52,6 +54,8 @@ def build_review_prompt(
     filtered_diff: FilteredDiff,
     rubrics: Mapping[str, str],
     precheck_findings: Sequence[Finding],
+    prior_findings: Sequence[Finding] = (),
+    incremental: bool = False,
 ) -> str:
     """Assemble the single-shot prompt from specs, active rubrics, pre-checks, and filtered diff."""
     sections: list[str] = ["## Active Review Rubrics"]
@@ -72,7 +76,21 @@ def build_review_prompt(
             + "\n".join(pre_lines)
         )
 
-    diff_header = "## Pull Request Unified Diff"
+    if prior_findings:
+        prior_lines = [
+            f"- [{f.severity.value}] {f.location} ({f.spec_ref}): {f.issue}" for f in prior_findings
+        ]
+        sections.append(
+            "## Findings From The Previous Review In Files Changed Below\n"
+            "Re-report each one only if the changes below leave it unresolved.\n"
+            + "\n".join(prior_lines)
+        )
+
+    diff_header = (
+        "## Incremental Diff Since The Last Reviewed Commit (earlier changes were already reviewed)"
+        if incremental
+        else "## Pull Request Unified Diff"
+    )
     if filtered_diff.truncated:
         diff_header += (
             f" (TRUNCATED from {filtered_diff.original_chars} to {filtered_diff.final_chars} chars)"
@@ -146,6 +164,8 @@ class GeminiSingleShotEvaluator:
         rubrics: Mapping[str, str],
         precheck_findings: Sequence[Finding],
         model: str = DEFAULT_MODEL,
+        prior_findings: Sequence[Finding] = (),
+        incremental: bool = False,
     ) -> tuple[EvaluatorPayload, TokenUsage]:
         """Issue exactly one stateless Gemini Developer API request for structured findings."""
         api_key = self._resolve_api_key()
@@ -154,6 +174,8 @@ class GeminiSingleShotEvaluator:
             filtered_diff=filtered_diff,
             rubrics=rubrics,
             precheck_findings=precheck_findings,
+            prior_findings=prior_findings,
+            incremental=incremental,
         )
 
         try:

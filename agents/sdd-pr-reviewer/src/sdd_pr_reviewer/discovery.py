@@ -213,7 +213,7 @@ def _is_binary_section(section_text: str) -> bool:
     return False
 
 
-def _split_diff_sections(raw_diff: str) -> list[tuple[str, str]]:
+def split_diff_sections(raw_diff: str) -> list[tuple[str, str]]:
     """Split a unified git diff into `(file_path, section_text)` pairs."""
     if not raw_diff:
         return []
@@ -250,7 +250,7 @@ def filter_and_budget_diff(
     if max_diff_chars <= 0:
         raise ConfigurationError(f"max_diff_chars must be positive, got {max_diff_chars}.")
 
-    sections = _split_diff_sections(raw_diff)
+    sections = split_diff_sections(raw_diff)
     kept_sections: list[str] = []
     changed_files: list[str] = []
     excluded_files: list[str] = []
