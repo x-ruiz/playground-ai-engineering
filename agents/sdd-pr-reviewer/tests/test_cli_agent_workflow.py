@@ -106,6 +106,9 @@ def test_tc012_reusable_github_workflow_schema_is_valid() -> None:
     jobs = data["jobs"]
     assert "review" in jobs
     steps = jobs["review"]["steps"]
+    checkout_step = next(s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@"))
+    assert checkout_step["with"]["repository"] == "${{ job.workflow_repository }}"
+    assert checkout_step["with"]["ref"] == "${{ job.workflow_sha }}"
     run_scripts = "\n".join(str(step.get("run", "")) for step in steps)
     assert "sdd-pr-review" in run_scripts
 

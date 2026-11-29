@@ -58,8 +58,8 @@ jobs:
       - name: Checkout SDD PR Reviewer
         uses: actions/checkout@v4
         with:
-          repository: x-ruiz/agent-sdd-pr-reviewer
-          ref: main
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .sdd-pr-reviewer
 
       - name: Set up uv
