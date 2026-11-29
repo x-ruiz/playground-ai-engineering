@@ -23,6 +23,13 @@ from sdd_pr_reviewer.models import (
     ReviewResult,
     redact_secrets,
 )
+from sdd_pr_reviewer.onboard import (
+    OnboardError,
+    OnboardOptions,
+    OnboardResult,
+    format_plan,
+    run_onboarding,
+)
 
 
 def _parse_spec_dirs(raw_values: Sequence[str] | None) -> tuple[str, ...]:
@@ -109,6 +116,54 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def build_onboard_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="sdd-pr-review onboard",
+        description="Plan (default) or apply SDD reviewer onboarding for one repository (Spec 02).",
+    )
+    parser.add_argument("--repo", required=True, help="Target repository slug 'owner/name'.")
+    parser.add_argument("--apply", action="store_true", help="Execute the plan (default: plan only).")
+    parser.add_argument("--bot", default=None, help="gh-bot key used to open the PR (default: operator).")
+    parser.add_argument("--workflow-ref", default="main", help="Ref the caller pins the reviewer workflow to.")
+    parser.add_argument("--spec-dir", default="specs", help="Spec directory to check and scaffold.")
+    parser.add_argument("--skip-secrets", action="store_true", help="Skip the interim secrets step.")
+    parser.add_argument("--rotate-secrets", action="store_true", help="Overwrite existing reviewer secrets.")
+    return parser
+
+
+def onboard_main(
+    argv: Sequence[str],
+    *,
+    onboarding_runner: Callable[[OnboardOptions], OnboardResult] = run_onboarding,
+) -> int:
+    """`sdd-pr-review onboard`: returns 0 on plan/success, 2 on preflight or step failure."""
+    try:
+        args = build_onboard_parser().parse_args(list(argv))
+    except SystemExit as exc:
+        return 0 if exc.code == 0 else int(ExitCode.OPERATIONAL_ERROR)
+    options = OnboardOptions(
+        repo=args.repo,
+        apply=bool(args.apply),
+        bot=args.bot,
+        workflow_ref=args.workflow_ref,
+        spec_dir=args.spec_dir.strip("/") or "specs",
+        skip_secrets=bool(args.skip_secrets),
+        rotate_secrets=bool(args.rotate_secrets),
+    )
+    try:
+        result = onboarding_runner(options)
+    except OnboardError as exc:
+        _emit_error("OnboardError", str(exc))
+        if exc.completed or exc.remaining:
+            print(f"completed: {', '.join(exc.completed) or 'none'}; remaining: {', '.join(exc.remaining)}", file=sys.stderr)
+        return int(ExitCode.OPERATIONAL_ERROR)
+    except OperationalError as exc:
+        _emit_error(type(exc).__name__, str(exc))
+        return int(ExitCode.OPERATIONAL_ERROR)
+    print(format_plan(result))
+    return int(ExitCode.PASS)
+
+
 def _emit_error(error_type: str, message: str) -> None:
     payload = {"error": error_type, "message": redact_secrets(message)}
     print(json.dumps(payload), file=sys.stderr)
@@ -120,9 +175,12 @@ def main(
     github_runner: Callable[[ReviewRequest], ReviewResult] = run_github_review,
 ) -> int:
     """Execute the CLI and return Spec 01 §4.3 ExitCode (`0` on any completed review, `2` on errors)."""
+    raw_args = list(argv) if argv is not None else sys.argv[1:]
+    if raw_args and raw_args[0] == "onboard":
+        return onboard_main(raw_args[1:])
     parser = build_parser()
     try:
-        args = parser.parse_args(list(argv) if argv is not None else None)
+        args = parser.parse_args(raw_args)
     except SystemExit as exc:
         code = exc.code if isinstance(exc.code, int) else int(ExitCode.OPERATIONAL_ERROR)
         return 0 if code == 0 else int(ExitCode.OPERATIONAL_ERROR)

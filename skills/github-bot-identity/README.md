@@ -26,4 +26,4 @@ gh-bot claude pr comment 12 --body "..."
 
 - Credentials (App ID + private key) live only in `~/.config/gh-bot/<bot>/` (key mode `600`) and are never committed. Webhooks are off.
 - **Adding a new AI bot:** run `create_app.py` with a new `--bot` key and `--preset ai-agent`, install it, then have that agent prefix GitHub writes with `gh-bot <key>`.
-- The reviewer bot is used from CI rather than locally: sync its secrets with [`agents/sdd-pr-reviewer/scripts/sync_secrets.sh`](../../agents/sdd-pr-reviewer/scripts/sync_secrets.sh).
+- The reviewer bot is used from CI rather than locally: `sdd-pr-review onboard` copies its credentials into each repository ([Spec 02](../../agents/sdd-pr-reviewer/specs/02_repo_onboarding.md)).

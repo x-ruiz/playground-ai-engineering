@@ -59,7 +59,7 @@ uv run adk web src
 
 ## Setup: Onboard a Repository
 
-Onboarding takes a few secrets, one label, and one thin caller workflow. Nothing needs to be installed in the consuming repository, and no GitHub organization is required.
+Onboarding is one App (created once) plus one `onboard` command per repository. Nothing needs to be installed in the consuming repository, and no GitHub organization is required.
 
 ### Prerequisites
 
@@ -78,89 +78,48 @@ python3 skills/github-bot-identity/scripts/create_app.py \
 
 The `sdd-reviewer` preset requests only **Metadata: read**, **Contents: read**, and **Pull requests: write**. The App ID and private key are saved to `~/.config/gh-bot/sdd-reviewer/` (mode `600`). On the install page that opens, install the App on **all repositories** (or the ones you'll onboard). Each workflow run mints a fresh 1-hour installation token from these credentials, so only short-lived tokens are used at runtime.
 
-### 2. Sync the secrets into your repositories
+### 2. Onboard the repository
 
-Personal-account repositories have no shared secret store, so the script copies the same values into each repo:
-
-```bash
-# Preview the target list (every non-archived, non-fork repo you own)
-agents/sdd-pr-reviewer/scripts/sync_secrets.sh --dry-run
-
-# Sync all repos that have a top-level specs/ directory (prompts for GEMINI_API_KEY, input hidden)
-agents/sdd-pr-reviewer/scripts/sync_secrets.sh --with-specs
-
-# Or name repos explicitly
-agents/sdd-pr-reviewer/scripts/sync_secrets.sh x-ruiz/repo-a x-ruiz/repo-b
-```
-
-It sets `GEMINI_API_KEY`, `SDD_REVIEWER_APP_ID`, and `SDD_REVIEWER_APP_PRIVATE_KEY`. Rerun it when you rotate a key or add a repo. Without the App, set just the Gemini key: `gh secret set GEMINI_API_KEY --repo <owner>/<repo>`.
-
-> Every synced repo holds a copy of the App private key. That's fine while you're the only writer. Anyone with write access to one of those repos could read the key from a workflow, and it works on every repo the App is installed on.
-
-### 3. Create the trigger label
+One command handles the rest. It prints a plan first and changes nothing until you add `--apply` ([Spec 02](./specs/02_repo_onboarding.md)):
 
 ```bash
-gh label create sdd-review --repo <owner>/<repo> --color 5319e7 --description "Run the SDD PR Reviewer"
+cd agents/sdd-pr-reviewer
+
+# Plan only: shows what would be created, updated, or skipped
+uv run sdd-pr-review onboard --repo <owner>/<repo> --bot claude
+
+# Apply: prompts for GEMINI_API_KEY (hidden) unless it is exported
+uv run sdd-pr-review onboard --repo <owner>/<repo> --bot claude --apply
 ```
 
-The `sdd-review` label opts a PR into review. Each later push is reviewed incrementally.
+| Step | What it does |
+| :--- | :--- |
+| `label` | Creates the `sdd-review` label you add to PRs to opt them in |
+| `secrets` | Sets `GEMINI_API_KEY`, `SDD_REVIEWER_APP_ID`, and `SDD_REVIEWER_APP_PRIVATE_KEY` if missing (`--rotate-secrets` overwrites, `--skip-secrets` omits) |
+| `caller_workflow` | Opens a PR adding `.github/workflows/sdd-pr-review.yml`, pushed as you and opened by the `--bot` |
+| `specs_template` | Adds `specs/README.md` and a non-numbered `_spec_template.md` to the same PR when the repo has no `NN_*.md` specs |
 
-### 4. Add the caller workflow
+Re-running is safe: finished steps show `exists`. Merge the onboarding PR to the **default branch**, because GitHub runs `issue_comment` workflows (the `/review` command) only from there. Agents can run the same flow through the [`sdd-reviewer-onboarding`](../../skills/sdd-reviewer-onboarding/SKILL.md) skill.
 
-Commit this as `.github/workflows/sdd-pr-review.yml` in the consuming repository and merge it to the **default branch**. GitHub runs `issue_comment` workflows (the `/review` command) only from the default branch.
+> Every onboarded repo holds a copy of the App private key. That's fine while you're the only writer; [Spec 03](./specs/03_central_secrets_infisical.md) (draft) moves these secrets to a central store so repos hold none.
 
-```yaml
-name: SDD PR Review
-
-on:
-  pull_request:
-    types: [labeled, synchronize, reopened]
-  issue_comment:
-    types: [created]
-
-# Required: the reviewer reads the PR and submits a review. Repositories whose
-# default GITHUB_TOKEN is read-only fail with 403 without this block.
-permissions:
-  contents: read
-  pull-requests: write
-
-jobs:
-  sdd-review:
-    # Runs when the PR has the `sdd-review` label, or when a repository owner,
-    # member, or collaborator comments `/review` (so drive-by commenters on
-    # public repos can't spend your Gemini quota).
-    if: >-
-      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'sdd-review')) ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-        startsWith(github.event.comment.body, '/review') &&
-        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
-    # Incubating location. After graduation, switch to:
-    #   x-ruiz/agent-sdd-pr-reviewer/.github/workflows/sdd-pr-review.yml@main
-    uses: x-ruiz/playground-ai-engineering/.github/workflows/sdd-pr-review.yml@main
-    with:
-      profiles: auto
-    secrets:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      SDD_REVIEWER_APP_ID: ${{ secrets.SDD_REVIEWER_APP_ID }}
-      SDD_REVIEWER_APP_PRIVATE_KEY: ${{ secrets.SDD_REVIEWER_APP_PRIVATE_KEY }}
-```
+The installed caller workflow comes from [`templates/caller_workflow.yml`](./src/sdd_pr_reviewer/templates/caller_workflow.yml). How it behaves:
 
 - **Label and push runs** are incremental: a commit already reviewed is skipped, and newer commits are reviewed as a delta.
 - **A `/review` comment** forces a fresh full review of the current commit.
-- The reusable workflow checks out the reviewer from whichever repository and commit your `uses:` line resolves to (`job.workflow_repository` at `job.workflow_sha`). Changing `@main` to a tag or commit SHA therefore pins the exact reviewer version.
+- The reusable workflow checks out the reviewer from whichever repository and commit your `uses:` line resolves to (`job.workflow_repository` at `job.workflow_sha`). Pass `--workflow-ref <tag>` to `onboard` to pin a reviewer release instead of `main`.
 
-Optional `with:` inputs:
+Optional `with:` inputs (edit the installed workflow to change them):
 
 | Input | Default | Purpose |
 | :--- | :--- | :--- |
-| `2026-11-28` | **Advisory PR reviews via the reviewer GitHub App** | Replaced the sticky comment and exit-code gate with one native PR review per commit (`APPROVE`/`REQUEST_CHANGES`, inline comments, `COMMENT` fallback), incremental delta re-reviews with carried-forward findings, `--force`, the optional App installation token in the reusable workflow, the `sdd-reviewer` App preset, and `scripts/sync_secrets.sh`. Removed `override-high`. |
 | `profiles` | `auto` | `auto`, or a comma list of `terraform-terragrunt`, `java`, `python` (`sdd-core` always loads) |
 | `spec_dirs` | `specs` | Comma-separated repo-relative directories to shallow-scan for `NN_*.md` |
 | `model` | `gemini-2.5-flash` | Gemini Developer API model ID |
 | `max_diff_chars` | `60000` | Filtered diff budget sent to Gemini |
 | `dry_run` | `false` | Render the review into the job log without submitting it |
 
-### 5. Verify
+### 3. Verify
 
 Add the `sdd-review` label to an open PR. Within a minute or two the **SDD Staff PR Review** job should finish and a review from `x-ruiz-sdd-reviewer[bot]` (or `github-actions[bot]`) should appear with inline comments on flagged lines. Push another commit and the next review should say `incremental since <sha>`. To try it without submitting, set `dry_run: true` first and read the job log.
 
@@ -187,12 +146,12 @@ Add the `sdd-review` label to an open PR. Within a minute or two the **SDD Staff
 | Symptom | Likely Cause | Fix |
 | :--- | :--- | :--- |
 | `workflow was not found` | `uses:` points to `x-ruiz/agent-sdd-pr-reviewer` before graduation | Use `x-ruiz/playground-ai-engineering/...@main` |
-| Exit `2`: missing `GEMINI_API_KEY` | Secret not set or not passed, or the PR comes from a fork (forks don't receive secrets) | Run step 2 and pass the secret under `secrets:` |
-| `Mint Reviewer App Token` fails | App not installed on that repo, or the secret holds the wrong key | Install the App on the repo; rerun `sync_secrets.sh` |
-| `403` submitting the review | Caller lacks `pull-requests: write` | Add the `permissions:` block from step 4 |
-| Review arrives as `COMMENT` | Token may not approve or request changes (default `github-actions[bot]` policy) | Configure the App (steps 1-2) or allow Actions to approve PRs |
+| Exit `2`: missing `GEMINI_API_KEY` | Secret not set or not passed, or the PR comes from a fork (forks don't receive secrets) | Run `onboard --apply` (step 2) |
+| `Mint Reviewer App Token` fails | App not installed on that repo, or the secret holds the wrong key | Install the App on the repo; rerun `onboard --apply --rotate-secrets` |
+| `403` submitting the review | Caller lacks `pull-requests: write` | Re-run `onboard --apply` to restore the managed caller workflow |
+| Review arrives as `COMMENT` | Token may not approve or request changes (default `github-actions[bot]` policy) | Configure the App (step 1) or allow Actions to approve PRs |
 | `Critical`: no specs found | No `NN_*.md` under the scanned directories | Add specs, or set `spec_dirs` |
-| `/review` does nothing | Caller workflow not on the default branch, or commenter is not an owner, member, or collaborator | Merge the caller workflow; comment from a trusted account |
+| `/review` does nothing | Caller workflow not on the default branch, or commenter is not an owner, member, or collaborator | Merge the onboarding PR; comment from a trusted account |
 
 ## Composable Stack Profiles
 
@@ -214,4 +173,6 @@ uv build
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
+| `2026-11-28` | **Repository onboarding command (Spec 02)** | Added `sdd-pr-review onboard` (plan-first, idempotent, single repo: label, interim secrets, caller-workflow PR, `specs/` template) and the `sdd-reviewer-onboarding` skill; retired `scripts/sync_secrets.sh` and the manual setup steps. |
+| `2026-11-28` | **Advisory PR reviews via the reviewer GitHub App** | Replaced the sticky comment and exit-code gate with one native PR review per commit (`APPROVE`/`REQUEST_CHANGES`, inline comments, `COMMENT` fallback), incremental delta re-reviews with carried-forward findings, `--force`, the optional App installation token in the reusable workflow, the `sdd-reviewer` App preset, and `scripts/sync_secrets.sh`. Removed `override-high`. |
 | `2026-11-28` | **Initial SDD PR Reviewer implementation** | Implemented `Spec 01` core engine, shallow spec gate, deterministic pre-checks, composable stack rubrics, single-shot Gemini evaluator, sticky PR comment client, CLI, thin ADK agent, and reusable GitHub Actions workflow. |
