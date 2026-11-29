@@ -41,7 +41,7 @@ class _CountingEvaluator:
         filtered_diff: FilteredDiff,
         rubrics: Mapping[str, str],
         precheck_findings: Sequence[Finding],
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.8-flash",
         prior_findings: Sequence[Finding] = (),
         incremental: bool = False,
     ) -> tuple[EvaluatorPayload, TokenUsage]:

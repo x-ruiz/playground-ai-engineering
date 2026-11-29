@@ -17,7 +17,7 @@ on:
         description: "Gemini Developer API model ID"
         required: false
         type: string
-        default: gemini-2.5-flash
+        default: gemini-3.8-flash
       max_diff_chars:
         description: "Maximum filtered diff characters sent to Gemini"
         required: false

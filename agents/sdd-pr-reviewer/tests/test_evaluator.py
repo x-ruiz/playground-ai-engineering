@@ -70,12 +70,12 @@ def test_tc007_single_shot_gemini_evaluation_parses_json_and_tracks_tokens(
         filtered_diff=FilteredDiff(diff_text="diff --git a/src/app.py b/src/app.py\n+pass\n"),
         rubrics={"sdd-core": "# Core Rubric"},
         precheck_findings=[],
-        model="gemini-2.5-flash",
+        model="gemini-3.8-flash",
     )
 
     assert seen_keys == ["AIzaFakeKeyForUnitTest"]
     assert len(fake_models.calls) == 1
-    assert fake_models.calls[0]["model"] == "gemini-2.5-flash"
+    assert fake_models.calls[0]["model"] == "gemini-3.8-flash"
     assert payload.verdict == Verdict.REQUEST_CHANGES
     assert len(payload.findings) == 1
     assert payload.findings[0].severity == Severity.HIGH

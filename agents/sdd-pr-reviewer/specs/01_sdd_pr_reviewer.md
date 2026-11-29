@@ -156,7 +156,7 @@ agents/sdd-pr-reviewer/
 | `--pr` | `int` (required in GitHub mode) | Positive pull request number |
 | `--spec-dirs` | `list[str]` (`["specs"]`) | Repo-relative directories checked via shallow listing for `NN_*.md` |
 | `--profiles` | `str` (`"auto"`) | `"auto"` or comma list from `terraform-terragrunt`, `java`, `python` (`sdd-core` always active) |
-| `--model` | `str` (`"gemini-2.5-flash"`) | Gemini Developer API model ID |
+| `--model` | `str` (`"gemini-3.8-flash"`) | Gemini Developer API model ID |
 | `--max-diff-chars` | `int` (`60000`) | Hard upper bound on filtered diff payload sent to Gemini |
 | `--dry-run` | `bool` (`false`) | Prints the review body, event, and inline comments without submitting to GitHub |
 | `--force` | `bool` (`false`) | Ignores prior review state: reviews the full PR diff even when the head SHA was already reviewed |
