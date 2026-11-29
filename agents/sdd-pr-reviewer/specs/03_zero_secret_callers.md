@@ -1,4 +1,4 @@
-# Spec 03: Zero-Secret Callers via the Unified Secrets Platform
+# Spec 03: Zero-Secret Callers via the Secret Manager Platform
 
 | Field | Value |
 | :--- | :--- |
@@ -6,18 +6,18 @@
 | **Owner** | Xavier Ruiz |
 | **Component** | `.github/workflows/sdd-pr-review.yml` · `sdd-pr-review onboard` caller template |
 | **Archetype / Tier** | Infrastructure & GitOps Contract · Full Spec (`7 TCs`) |
-| **Depends On** | [`01_sdd_pr_reviewer.md`](./01_sdd_pr_reviewer.md) · [`02_repo_onboarding.md`](./02_repo_onboarding.md) · [USP Spec 01: Secrets Store & GitHub OIDC Trust](https://github.com/x-ruiz/playground-information-security/blob/main/platform-unified-secrets/specs/01_secrets_store_and_oidc_trust.md) |
+| **Depends On** | [`01_sdd_pr_reviewer.md`](./01_sdd_pr_reviewer.md) · [`02_repo_onboarding.md`](./02_repo_onboarding.md) · [SMP Spec 01: Secrets Store & GitHub OIDC Trust](https://github.com/x-ruiz/playground-information-security/blob/main/platform-secret-manager/specs/01_secrets_store_and_oidc_trust.md) |
 
 ---
 
 ## 1. Overview & Design
 
 ### TL;DR
-Today every repository that runs the reviewer holds its own copy of `GEMINI_API_KEY` and the reviewer App credentials, copied in by Spec 02's interim `secrets` step. This spec makes the reusable workflow fetch those secrets itself from the **Unified Secrets Platform (USP)**, logging in with the job's GitHub OIDC token. Caller repositories then hold zero secrets and onboarding stops copying credentials. USP's store, trust rules, and outputs are defined in USP Spec 01; this spec covers only the reviewer's side.
+Today every repository that runs the reviewer holds its own copy of `GEMINI_API_KEY` and the reviewer App credentials, copied in by Spec 02's interim `secrets` step. This spec makes the reusable workflow fetch those secrets itself from the **Secret Manager Platform (SMP)**, logging in with the job's GitHub OIDC token. Caller repositories then hold zero secrets and onboarding stops copying credentials. SMP's store, trust rules, and outputs are defined in SMP Spec 01; this spec covers only the reviewer's side.
 
 ### Mental Model
 - **Before:** caller repo secrets → `secrets:` block → reviewer.
-- **After:** caller grants `id-token: write` → reviewer gets a GitHub OIDC token → USP checks "x-ruiz repo, reviewer workflow, trusted ref" → reviewer reads its 3 secrets, masked.
+- **After:** caller grants `id-token: write` → reviewer gets a GitHub OIDC token → SMP checks "x-ruiz repo, reviewer workflow, trusted ref" → reviewer reads its 3 secrets, masked.
 - **Rollout:** callers still passing secrets keep working until they're migrated (fallback, `REQ-02`).
 
 ### Architecture
@@ -31,15 +31,15 @@ flowchart LR
 
     subgraph Reviewer["2. Reusable Reviewer Workflow"]
         OIDC["Request OIDC token\nUSP audience"]
-        Fetch["USP login + fetch\nmask before use"]
+        Fetch["SMP login + fetch\nmask before use"]
         Run["Mint App token\nrun sdd-pr-review"]
     end
 
-    USP[("USP on Infisical\nproject sdd-pr-reviewer · read-only")]
+    SMP[("SMP on Infisical\nproject sdd-pr-reviewer · read-only")]
 
     CallerWF ==>|"uses @main / tag"| OIDC
-    OIDC ==>|"JWT"| USP
-    USP ==>|"3 secrets"| Fetch
+    OIDC ==>|"JWT"| SMP
+    SMP ==>|"3 secrets"| Fetch
     Fetch ==> Run
 
     classDef core fill:#2E1065,stroke:#A855F7,stroke-width:2px,color:#F5F3FF
@@ -49,7 +49,7 @@ flowchart LR
 
     class Fetch,Run service
     class OIDC core
-    class USP store
+    class SMP store
     class CallerWF external
 
     style Caller fill:#18181B,stroke:#52525B,stroke-width:1.25px,stroke-dasharray:5 4,color:#A1A1AA
@@ -58,9 +58,9 @@ flowchart LR
 
 ### Key Design Decisions
 - **The reusable workflow fetches, callers don't:** Login logic lives in one place, so callers stay a few lines and inherit fixes automatically.
-- **Opt-in by input, with fallback:** An empty `usp_identity_id` keeps the Spec 01 per-repo-secrets path, so rollout never breaks existing callers.
-- **Fail closed:** If USP login is enabled and fails, the run fails with a named cause instead of silently falling back to whatever per-repo secrets exist.
-- **Inputs mirror USP's outputs:** Each new input maps 1:1 to a USP Spec 01 §4.4 output, so wiring is copy-paste from `tofu output`.
+- **Opt-in by input, with fallback:** An empty `smp_identity_id` keeps the Spec 01 per-repo-secrets path, so rollout never breaks existing callers.
+- **Fail closed:** If SMP login is enabled and fails, the run fails with a named cause instead of silently falling back to whatever per-repo secrets exist.
+- **Inputs mirror SMP's outputs:** Each new input maps 1:1 to a SMP Spec 01 §4.4 output, so wiring is copy-paste from `tofu output`.
 
 ### Done Looks Like
 - A caller workflow with no secrets and `id-token: write` receives a review on a labeled PR.
@@ -72,12 +72,12 @@ flowchart LR
 ## 2. Scope
 
 ### In Scope
-- USP login and secret fetch in `sdd-pr-review.yml`, with per-repo secrets as a migration fallback.
+- SMP login and secret fetch in `sdd-pr-review.yml`, with per-repo secrets as a migration fallback.
 - New workflow inputs (§4.2) and `GEMINI_API_KEY` becoming optional.
 - Caller template change (`id-token: write`, no `secrets:` block) and Spec 02's `secrets` step defaulting to `skip`.
 
 ### Out of Scope (Non-Goals)
-- Provisioning USP identities, projects, or trust bindings (USP Spec 01).
+- Provisioning SMP identities, projects, or trust bindings (SMP Spec 01).
 - Deleting existing per-repo secrets from already-onboarded repos (manual cleanup after migration).
 - Secrets for any workflow other than the reviewer.
 
@@ -87,10 +87,10 @@ flowchart LR
 
 | ID | What | Why | How |
 | :--- | :--- | :--- | :--- |
-| `REQ-01` | Zero-secret callers | Ends per-repo secret copying | Reusable workflow logs in to USP with the job's OIDC token and fetches §4.1 itself |
-| `REQ-02` | Migration fallback | Existing callers keep working during rollout | Uses per-repo secrets only when `usp_identity_id` is empty |
+| `REQ-01` | Zero-secret callers | Ends per-repo secret copying | Reusable workflow logs in to SMP with the job's OIDC token and fetches §4.1 itself |
+| `REQ-02` | Migration fallback | Existing callers keep working during rollout | Uses per-repo secrets only when `smp_identity_id` is empty |
 | `REQ-03` | Masked secrets | Values never appear in logs | Fetched values are registered as masked before any later step |
-| `REQ-04` | Clear failure causes | Misconfigured callers are easy to fix | Missing `id-token: write`, denied login, or USP outage each fail with a named cause |
+| `REQ-04` | Clear failure causes | Misconfigured callers are easy to fix | Missing `id-token: write`, denied login, or SMP outage each fail with a named cause |
 | `REQ-05` | Onboarding without secrets | New repos need only the label and workflow | Spec 02 caller template gains `id-token: write`; its `secrets` step defaults to `skip` |
 | `REQ-06` | Fork-safe | Fork PRs never request secrets | When GitHub issues no OIDC token (fork PR), skip the review with a notice |
 
@@ -98,7 +98,7 @@ flowchart LR
 
 ## 4. Contract & Blueprint
 
-### 4.1 Secrets Consumed (USP Consumer `sdd-pr-reviewer`, Env `prod`)
+### 4.1 Secrets Consumed (SMP Consumer `sdd-pr-reviewer`, Env `prod`)
 
 | Secret | Used By |
 | :--- | :--- |
@@ -108,13 +108,13 @@ flowchart LR
 
 ### 4.2 Reusable Workflow Inputs (Added)
 
-| Input | Type & Default | Source (USP Spec 01 §4.4) |
+| Input | Type & Default | Source (SMP Spec 01 §4.4) |
 | :--- | :--- | :--- |
-| `usp_identity_id` | `string` (provisioned ID) | `identity_id`; empty disables USP and uses per-repo secrets |
-| `usp_oidc_audience` | `string` | `oidc_audience` |
-| `usp_project_slug` | `string` (`sdd-pr-reviewer`) | `project_slug` |
-| `usp_environment` | `string` (`prod`) | `environment` |
-| `usp_domain` | `string` (`https://app.infisical.com`) | `domain` |
+| `smp_identity_id` | `string` (provisioned ID) | `identity_id`; empty disables SMP and uses per-repo secrets |
+| `smp_oidc_audience` | `string` | `oidc_audience` |
+| `smp_project_slug` | `string` (`sdd-pr-reviewer`) | `project_slug` |
+| `smp_environment` | `string` (`prod`) | `environment` |
+| `smp_domain` | `string` (`https://app.infisical.com`) | `domain` |
 
 `GEMINI_API_KEY` (Spec 01 §4.5) becomes `required: false`; the App secrets already are.
 
@@ -124,7 +124,7 @@ flowchart LR
 permissions:
   contents: read
   pull-requests: write
-  id-token: write   # lets the reviewer log in to USP
+  id-token: write   # lets the reviewer log in to SMP
 
 jobs:
   sdd-review:
@@ -141,17 +141,17 @@ jobs:
 ### Key Invariants
 - **Zero Caller Secrets:** A caller using the default inputs passes no secrets and stores none.
 - **Masked Before Use:** Every fetched value is masked before any later step runs.
-- **No Silent Fallback:** With USP enabled, a USP failure never falls back to per-repo secrets.
+- **No Silent Fallback:** With SMP enabled, a SMP failure never falls back to per-repo secrets.
 
 ### Failure Modes
 
 | Condition | Expected Behavior | Guarantee |
 | :--- | :--- | :--- |
 | Caller lacks `id-token: write` | Fail naming the missing permission | Exit `2`; no review posted |
-| USP denies login | Fail naming the denial | Exit `2`; zero secrets used |
-| USP unreachable | Fail with service error | Exit `2`; no fallback |
+| SMP denies login | Fail naming the denial | Exit `2`; zero secrets used |
+| SMP unreachable | Fail with service error | Exit `2`; no fallback |
 | Fork PR (no OIDC token issued) | Skip review with a notice | No secrets requested |
-| `usp_identity_id` empty | Use per-repo secrets (Spec 01 path) | Legacy callers unchanged |
+| `smp_identity_id` empty | Use per-repo secrets (Spec 01 path) | Legacy callers unchanged |
 
 ---
 
@@ -160,9 +160,9 @@ jobs:
 | Case | Scenario | Pass Condition |
 | :--- | :--- | :--- |
 | `TC-001` (`REQ-01`) | Caller with zero secrets on a labeled PR | Review posted by `x-ruiz-sdd-reviewer[bot]` |
-| `TC-002` (`REQ-02`) | `usp_identity_id` empty with per-repo secrets | Review runs as in Spec 01 |
+| `TC-002` (`REQ-02`) | `smp_identity_id` empty with per-repo secrets | Review runs as in Spec 01 |
 | `TC-003` (`REQ-03`) | Job log inspection | No secret value appears unmasked |
 | `TC-004` (`REQ-04`) | Caller without `id-token: write` | Exit `2` naming the permission |
-| `TC-005` (`REQ-04`) | USP enabled but login denied, per-repo secrets present | Exit `2`; per-repo secrets not used |
+| `TC-005` (`REQ-04`) | SMP enabled but login denied, per-repo secrets present | Exit `2`; per-repo secrets not used |
 | `TC-006` (`REQ-05`) | `sdd-pr-review onboard --repo <new> --apply` | Caller includes `id-token: write`; `secrets` step is `skip` |
-| `TC-007` (`REQ-06`) | Labeled PR from a fork | Review skipped with a notice; no USP request |
+| `TC-007` (`REQ-06`) | Labeled PR from a fork | Review skipped with a notice; no SMP request |

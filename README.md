@@ -83,7 +83,7 @@ python3 skills/install_skills.py --check
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
-| `2026-11-29` | **Draft `sdd-pr-reviewer` Spec 03 (zero-secret callers)** | The reviewer workflow will fetch its 3 secrets from the Unified Secrets Platform (USP Spec 01 in `x-ruiz/playground-information-security`) via GitHub OIDC, so caller repos hold no secrets; Spec 02's per-repo `secrets` step stays as the interim path until then. |
+| `2026-11-29` | **Draft `sdd-pr-reviewer` Spec 03 (zero-secret callers)** | The reviewer workflow will fetch its 3 secrets from the Secret Manager Platform (SMP Spec 01 in `x-ruiz/playground-information-security`) via GitHub OIDC, so caller repos hold no secrets; Spec 02's per-repo `secrets` step stays as the interim path until then. |
 | `2026-11-29` | **`promotion` preset for `github-bot-identity`** | Added a `promotion` preset to `create_app.py` (Metadata read · Contents write · Pull requests write) for the CI promotion bot `x-ruiz-promotion[bot]`. Workflows mint its token so Promotion PRs trigger CI, and `platform_gcp_org_bootstrap` syncs its credentials from `~/.config/gh-bot/promotion/`. Updated the skill docs and preset table. |
 | `2026-11-28` | **SDD reviewer onboarding command (Spec 02)** | Added `sdd-pr-review onboard` and the `sdd-reviewer-onboarding` skill; retired `sync_secrets.sh`. Also moved three changelog rows that had been inserted into the wrong tables. |
 | `2026-11-28` | **Document `github-bot-identity` setup** | Added the skill to the repository layout, refreshed its catalog entry (presets, reviewer bot), and added `skills/github-bot-identity/README.md` with the PATH, App creation, verification steps, and preset permission table. |
