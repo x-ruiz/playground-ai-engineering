@@ -133,15 +133,15 @@ Reply in chat with **only** 3–5 lines:
 PR ready for review: <PR URL> (`<branch>` -> `<base>`, not auto-merged)
 - **Verification:** build PASS · lint PASS · tests PASS (<n> passed)
 - **Docs/Spec:** <1-line note on spec status/update, diagrams, README changelog>
-- **PR Watch:** Listening for reviews via `gh event listen` (timeout `30m`; stops on merge/close)
+- **PR Watch:** Listening for reviews via `gh event listen` (timeout `30m`; stops on merge/close) · macOS alert sent & PR opened in browser
 - **Open / Deferred:** <None, or 1–2 concise bullets requiring your call>
 ```
 
 ---
 
-## 7. Automatic PR Review Watch (`gh event listen`)
+## 7. Automatic PR Review Watch (`gh event listen`) & User Notification
 
-After opening or updating the PR in Phase 5, automatically start a background event listener (instead of polling) so new review submissions wake the agent up reactively while the conversation is active:
+After opening or updating the PR in Phase 5, automatically start a background event listener (instead of polling) **first**, then notify the user so they can review immediately while the agent is already listening:
 
 ```bash
 gh event listen \
@@ -151,7 +151,16 @@ gh event listen \
 ```
 
 - **Execution:** Run via `run_command` with `WaitMsBeforeAsync: 500` (so it backgrounds immediately; `gh` requires network/config outside the sandbox). Do **not** poll in a loop—end your turn after the Brief Chat Handoff and wait for reactive wakeup when the command exits.
-- **No replay guarantee:** `gh event listen` only delivers events occurring after it attaches. If there may already be comments before attaching, inspect the PR once after launching.
+- **No replay guarantee:** `gh event listen` only delivers events occurring after it attaches. Always launch it **before** sending the notification/opening the browser; if comments may already exist, inspect the PR once after launching.
+- **Notify User (macOS Desktop Alert + Open PR in Browser):** On macOS (`Darwin`), fire a desktop notification (passing text via `argv` to avoid AppleScript escaping bugs) and open the PR in the default browser as two standalone commands (best-effort—may require running outside the sandbox; skip gracefully on non-macOS or headless hosts):
+  ```bash
+  osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title (item 2 of argv) subtitle (item 3 of argv) sound name "Glass"' -e 'end run' -- "<message>" "<title>" "<repo> #<number>"
+  ```
+  ```bash
+  open "https://github.com/<owner>/<repo>/pull/<number>"
+  ```
+  - **When a PR is opened / updated in Phase 5:** Title `"PR Ready for Review"`, message `"Listening for review comments..."`, then `open "<PR_URL>"`.
+  - **After pushing review-comment fixes or replying on the PR:** Re-arm `gh event listen` first, then send title `"PR Fixes Pushed"` (or `"PR Replied — Input Needed"` when awaiting a decision), message `"Review feedback addressed — listening for next review"` (or `"Replied on PR — waiting for your review"`), then `open "<PR_URL>"`.
 - **On wakeup (exit `0`):** Parse the printed CloudEvent JSON line (`type`, `data.api_url`):
   1. `com.github.pull_request.state.changed.v1`: Check `gh pr view <number> --json state,mergedAt`. If `MERGED` or `CLOSED`, stop watching and post a 1-line confirmation. Otherwise re-arm.
   2. `com.github.pull_request.review.submitted.v1`: Fetch the review and its inline comments:
@@ -159,7 +168,17 @@ gh event listen \
      gh api repos/<owner>/<repo>/pulls/<number>/reviews/<review_id>
      gh api repos/<owner>/<repo>/pulls/<number>/reviews/<review_id>/comments
      ```
-     - **Anchor check (mandatory before acting):** For every inline comment, inspect `path`, `line`/`original_line`, `start_line`, and `diff_hunk`, and read the surrounding lines in the file. Ground your analysis in the exact resource/symbol on the commented line—never guess from nearby blocks—and explicitly call out if the comment appears to refer to a different resource or line than the one it is anchored on.
-     - **Clear, in-scope review fix:** Apply the fix, run verification, commit & push to the PR branch, update the PR description if scope changed, reply to each addressed inline thread (`gh api repos/<owner>/<repo>/pulls/<number>/comments/<comment_id>/replies -f body="..."`), post a 2–3 line chat update, and **re-arm** `gh event listen`.
-     - **Spec drift, Non-Goal conflict, or design question:** Do **not** silently alter the spec or violate Non-Goals. Explain the trade-off / ask for confirmation in chat (and optionally reply on the PR thread), then wait for direction.
+     - **Anchor check (mandatory before acting):** For every inline comment, inspect `path`, `line`/`original_line`, `start_line`, and `diff_hunk`, and read the surrounding lines in the file. Ground your analysis in the exact resource/symbol on the commented line—never guess from nearby blocks—and explicitly call out **on that PR thread** if the comment appears to refer to a different resource or line than the one it is anchored on.
+     - **PR-first replies (mandatory & automatic — never ask permission to reply, never reply only in the CLI):** Always post your actual response directly on GitHub immediately without asking the user for approval to comment, so the PR stays the single source of truth and CLI token usage stays minimal:
+       - **Inline comments:** Reply to **every** inline comment thread (fixes, answers, anchor callouts, and trade-offs):
+         ```bash
+         gh api repos/<owner>/<repo>/pulls/<number>/comments/<comment_id>/replies -f body="<concise reply; cite commit SHA if fixed>"
+         ```
+       - **Top-level review body (`review.body`):** Whenever `review.body` contains non-empty general feedback or questions (with or without inline comments), post a PR timeline reply:
+         ```bash
+         gh pr comment <number> --body "<concise response to review feedback>"
+         ```
+       - **CLI/chat budget:** Do **not** repeat the PR replies or full explanations in the terminal/chat. Output **only a 1-line status pointer** (e.g., `PR #<number>: addressed <k> comment(s) (<sha>), replied on GitHub, watch re-armed.`).
+     - **Clear, in-scope review fix:** Apply the fix, run verification, commit & push to the PR branch, update the PR description if scope changed, post all inline replies + `gh pr comment` (if `review.body` was non-empty), **re-arm** `gh event listen`, trigger the macOS desktop notification + `open "<PR_URL>"`, and emit a 1-line CLI status.
+     - **Questions / clarifications (no code change) or Spec drift / Non-Goal conflict / design question:** Do **not** silently alter the spec or violate Non-Goals. Post the full answer or trade-off options directly on the PR (inline reply and/or `gh pr comment`), **re-arm** `gh event listen`, trigger the macOS desktop notification + `open "<PR_URL>"`, and emit a 1-line CLI pointer while waiting for direction.
 - **On timeout (exit `8`) or preview unavailable:** Do not loop silently. Report briefly in chat and offer to re-arm `gh event listen` or fall back to `/schedule` polling (which also covers plain top-level PR comments).
