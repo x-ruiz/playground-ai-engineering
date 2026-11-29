@@ -37,12 +37,17 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 
 | Type | Name | Docs | Description |
 | :--- | :--- | :--- | :--- |
+| `2026-11-28` | **SDD PR Reviewer setup guide** | Added onboarding instructions to `agents/sdd-pr-reviewer/README.md` and linked them from the root README; the caller example now targets the incubating repository and grants `pull-requests: write`. |
 | **Agent** | [sdd-pr-reviewer](./agents/sdd-pr-reviewer/README.md) | [01_sdd_pr_reviewer.md](./agents/sdd-pr-reviewer/specs/01_sdd_pr_reviewer.md) | Dual-entrypoint SDD Staff PR Reviewer: zero-token missing-spec gate, deterministic pre-checks, composable stack profiles (`sdd-core`, `terraform-terragrunt`, `java`, `python`), single-shot Gemini Developer API evaluator, idempotent sticky PR comment, reusable GitHub Actions workflow, and thin Google ADK agent. |
 | **Skill** | [graduate-playground-project](./skills/graduate-playground-project/SKILL.md) | [graduation_checklist.md](./skills/graduate-playground-project/references/graduation_checklist.md) | End-to-end runbook for graduating a playground monorepo directory into a standalone repository: coupling/secret audit, `git subtree split` (or fresh init), CI/path decoupling, standalone `README.md` & `.gitignore`, local verification, optional `gh repo create`, and gated playground cleanup. |
 | **Skill** | [github-bot-identity](./skills/github-bot-identity/SKILL.md) | [gh-bot](./skills/github-bot-identity/scripts/gh-bot) | Per-agent GitHub App bot identities (`x-ruiz-claude[bot]`, `x-ruiz-agy[bot]`): one-click manifest-flow app creation plus a stdlib `gh-bot` wrapper that mints short-lived installation tokens so agents comment on and open PRs as themselves. |
 | **Skill** | [mermaid-diagrams](./skills/mermaid-diagrams/SKILL.md) | [theme_system.md](./skills/mermaid-diagrams/references/theme_system.md) | Generates high-contrast, dark-mode Mermaid diagrams in an Obsidian Violet (purple, black, graphite grey) theme tailored for Senior–Staff engineering specs, RFCs, READMEs, and Obsidian notes, backed by a deterministic stdlib validator. |
 | **Skill** | [spec-driven-development](./skills/spec-driven-development/SKILL.md) | [spec_template.md](./skills/spec-driven-development/references/spec_template.md) | Language-agnostic Spec-Driven Development coach: read-only repo survey, 1–2 round interview, implementation-free spec in `specs/`, and strict Staff Engineer `git diff` review. |
 | **Skill** | [spec-driven-implementation](./skills/spec-driven-implementation/SKILL.md) | [chunk_playbook.md](./skills/spec-driven-implementation/references/chunk_playbook.md) | Staff-style development workflow for any repo containing SDD specs (`**/specs/*.md`): feature-branch setup, approved Chunk Plan, contract-altitude SDD spec update decisions, Obsidian Violet Mermaid maintenance, `README.md` feature & iteration changelog, independent rubric review, and automated PR creation for user review. |
+
+### Using the SDD PR Reviewer in Another Repository
+
+Add the reviewer as a GitHub Actions CI gate with one `GEMINI_API_KEY` secret, two labels, and a thin caller workflow. Follow the step-by-step guide: [Setup: Onboard a Repository to the CI Gate](./agents/sdd-pr-reviewer/README.md#setup-onboard-a-repository-to-the-ci-gate).
 
 ## Graduated Projects
 
