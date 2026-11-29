@@ -172,11 +172,11 @@ gh event listen \
      - **PR-first replies (mandatory & automatic — never ask permission to reply, never reply only in the CLI):** Always post your actual response directly on GitHub immediately without asking the user for approval to comment, so the PR stays the single source of truth and CLI token usage stays minimal:
        - **Inline comments:** Reply to **every** inline comment thread (fixes, answers, anchor callouts, and trade-offs):
          ```bash
-         gh api repos/<owner>/<repo>/pulls/<number>/comments/<comment_id>/replies -f body="<concise reply; cite commit SHA if fixed>"
+         gh-bot <key> api repos/<owner>/<repo>/pulls/<number>/comments/<comment_id>/replies -f body="<concise reply; cite commit SHA if fixed>"
          ```
        - **Top-level review body (`review.body`):** Whenever `review.body` contains non-empty general feedback or questions (with or without inline comments), post a PR timeline reply:
          ```bash
-         gh pr comment <number> --body "<concise response to review feedback>"
+         gh-bot <key> pr comment <number> --body "<concise response to review feedback>"
          ```
        - **CLI/chat budget:** Do **not** repeat the PR replies or full explanations in the terminal/chat. Output **only a 1-line status pointer** (e.g., `PR #<number>: addressed <k> comment(s) (<sha>), replied on GitHub, watch re-armed.`).
      - **Clear, in-scope review fix:** Apply the fix, run verification, commit & push to the PR branch, update the PR description if scope changed, post all inline replies + `gh pr comment` (if `review.body` was non-empty), **re-arm** `gh event listen`, trigger the macOS desktop notification + `open "<PR_URL>"`, and emit a 1-line CLI status.

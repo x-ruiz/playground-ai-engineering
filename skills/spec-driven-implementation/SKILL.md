@@ -36,6 +36,7 @@ Counterpart of `spec-driven-development` (which drafts specs and reviews user-wr
    - Never commit/push directly to `main`/`master`. Create `feat/<slug>`, `fix/<slug>`, or `chore/<slug>`—or reuse the active feature branch when iterating on the same change.
    - Stage each approved chunk (`git add`) during Phase 3. Never force-push or `git reset --hard` without explicit consent.
    - Once verified, commit, push, and automatically open (or update) a PR via `gh pr create` / `gh pr edit` with the detailed change description, start a background `gh event listen` review watcher, and notify the user via macOS desktop alert + browser open (playbook §7). Never auto-merge.
+   - **Bot identity for GitHub writes:** Run every GitHub *write* (`pr create`, `pr edit`, `pr comment`, review-thread replies via `api`) as your own bot with `gh-bot <key> …` (`claude` → `x-ruiz-claude[bot]`, `agy` → `x-ruiz-agy[bot]`). Reads and `gh event listen` may stay on plain `gh`, and `git push` stays as the user. Follow the `github-bot-identity` skill, including its rule to never silently fall back to the user's identity.
 7. **Tests, Changelog & Mermaid travel with code.** Every chunk ships tests for its `REQ-*`/`TC-*` or regression. Keep `README.md` features + `## Changelog` current. Update affected Mermaid diagrams in the Obsidian Violet pattern and validate with `validate_mermaid.py --strict-warnings`.
 8. **Stay in the blast radius.** No drive-by refactors, untouched-file reformatting, or unrequested dependency upgrades.
 9. **Token discipline (lean chat, rich PR).**

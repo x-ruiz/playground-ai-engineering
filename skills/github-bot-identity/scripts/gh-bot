@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Run `gh` as a GitHub App bot identity instead of the human user.
+
+Usage:
+    gh-bot <bot> <gh args...>      # e.g. gh-bot claude pr comment 12 --body "..."
+    gh-bot <bot> token             # print a fresh installation token
+    gh-bot <bot> whoami            # show which app identity <bot> resolves to
+    gh-bot list                    # list configured bots
+
+Each bot lives in ~/.config/gh-bot/<bot>/ (created by create_app.py):
+    app.json          {"app_id", "slug", "owner", "installation_id"?}
+    private-key.pem   the App's private key (chmod 600)
+    token.json        cached installation token (auto-refreshed)
+
+Only the standard library and the `openssl` CLI are required.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+CONFIG_ROOT = Path(os.environ.get("GH_BOT_CONFIG", Path.home() / ".config" / "gh-bot"))
+API = "https://api.github.com"
+REFRESH_MARGIN_S = 300  # mint a new token if the cached one expires within 5 min
+
+
+def die(msg: str, code: int = 1) -> None:
+    print(f"gh-bot: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def make_jwt(app_id: str, key_path: Path) -> str:
+    now = int(time.time())
+    header = b64url(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
+    payload = b64url(json.dumps({"iat": now - 60, "exp": now + 540, "iss": str(app_id)}).encode())
+    signing_input = f"{header}.{payload}".encode()
+    openssl = shutil.which("openssl") or die("openssl not found on PATH")
+    sig = subprocess.run(
+        [openssl, "dgst", "-sha256", "-sign", str(key_path), "-binary"],
+        input=signing_input,
+        capture_output=True,
+        check=True,
+    ).stdout
+    return f"{header}.{payload}.{b64url(sig)}"
+
+
+def api(method: str, path: str, bearer: str) -> dict | list:
+    req = urllib.request.Request(
+        f"{API}{path}",
+        method=method,
+        headers={
+            "Authorization": f"Bearer {bearer}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "gh-bot",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.load(resp)
+    except urllib.error.HTTPError as e:
+        die(f"{method} {path} -> HTTP {e.code}: {e.read().decode(errors='replace')[:300]}")
+
+
+def load_bot(bot: str) -> tuple[Path, dict]:
+    bot_dir = CONFIG_ROOT / bot
+    cfg_path = bot_dir / "app.json"
+    if not cfg_path.is_file():
+        die(f"bot '{bot}' is not configured (missing {cfg_path}). Run create_app.py first.")
+    return bot_dir, json.loads(cfg_path.read_text())
+
+
+def installation_id(bot_dir: Path, cfg: dict, jwt: str) -> int:
+    if cfg.get("installation_id"):
+        return int(cfg["installation_id"])
+    installs = api("GET", "/app/installations", jwt)
+    owner = cfg.get("owner", "").lower()
+    match = [i for i in installs if i["account"]["login"].lower() == owner] or installs
+    if not match:
+        die(f"app '{cfg.get('slug')}' is not installed anywhere yet. "
+            f"Install it: https://github.com/apps/{cfg.get('slug')}/installations/new")
+    cfg["installation_id"] = match[0]["id"]
+    (bot_dir / "app.json").write_text(json.dumps(cfg, indent=2) + "\n")
+    return int(cfg["installation_id"])
+
+
+def get_token(bot: str) -> str:
+    bot_dir, cfg = load_bot(bot)
+    cache = bot_dir / "token.json"
+    if cache.is_file():
+        try:
+            cached = json.loads(cache.read_text())
+            if cached["expires_epoch"] - time.time() > REFRESH_MARGIN_S:
+                return cached["token"]
+        except (ValueError, KeyError):
+            pass
+    jwt = make_jwt(cfg["app_id"], bot_dir / "private-key.pem")
+    inst = installation_id(bot_dir, cfg, jwt)
+    resp = api("POST", f"/app/installations/{inst}/access_tokens", jwt)
+    expires = datetime.strptime(resp["expires_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    fd = os.open(cache, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"token": resp["token"], "expires_epoch": expires.timestamp()}, f)
+    return resp["token"]
+
+
+def main(argv: list[str]) -> None:
+    if not argv or argv[0] in {"-h", "--help"}:
+        print(__doc__)
+        return
+    if argv[0] == "list":
+        for d in sorted(CONFIG_ROOT.glob("*/app.json")) if CONFIG_ROOT.is_dir() else []:
+            cfg = json.loads(d.read_text())
+            print(f"{d.parent.name}\t{cfg.get('slug')}[bot]\tapp_id={cfg.get('app_id')}")
+        return
+    bot, rest = argv[0], argv[1:]
+    if rest == ["token"]:
+        print(get_token(bot))
+        return
+    if rest == ["whoami"]:
+        _, cfg = load_bot(bot)
+        get_token(bot)  # proves the key + installation work
+        print(f"{cfg['slug']}[bot] (app_id={cfg['app_id']}, owner={cfg.get('owner')})")
+        return
+    if not rest:
+        die("missing gh arguments. Example: gh-bot claude pr view 12")
+    env = dict(os.environ, GH_TOKEN=get_token(bot))
+    env.pop("GITHUB_TOKEN", None)
+    gh = shutil.which("gh") or die("gh not found on PATH")
+    os.execve(gh, [gh, *rest], env)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
