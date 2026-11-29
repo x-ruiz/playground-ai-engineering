@@ -114,14 +114,20 @@ git -C "${TARGET_REPO}" commit -m "chore: initial standalone extraction from ${S
 1. Check the user's preferred Git remote protocol from the source playground repo:
    - `git@github.com:<owner>/...` → SSH (`gh config get git_protocol` or configure SSH remote).
    - `https://github.com/<owner>/...` → HTTPS.
-2. Confirm repository visibility (`--private` or `--public`) explicitly with the user before running:
+2. Validate the name (SKILL.md Guardrail 6) and stop on failure, without creating anything:
+   ```bash
+   NEW_REPO_NAME="<new-repo-name>"
+   [[ "$NEW_REPO_NAME" =~ ^(playground|project|platform|sdk|agent|tutorial)-[a-z0-9]+(-[a-z0-9]+)*$ ]] \
+     || { echo "ERROR: '$NEW_REPO_NAME' is not kebab-case with a playground/project/platform/sdk/agent/tutorial prefix" >&2; exit 1; }
+   ```
+3. Confirm repository visibility (`--private` or `--public`) explicitly with the user before running:
    ```bash
    # Run from inside <target_repo>
    gh repo create "<owner>/<new-repo-name>" --private --description "<one-line summary>" --source=. --remote=origin --push
    # If remapped release tags exist:
    git push origin --tags
    ```
-3. If `gh` defaults to HTTPS while the user uses SSH remotes, set the SSH URL cleanly:
+4. If `gh` defaults to HTTPS while the user uses SSH remotes, set the SSH URL cleanly:
    ```bash
    git remote set-url origin "git@github.com:<owner>/<new-repo-name>.git"
    ```
