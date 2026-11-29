@@ -73,4 +73,5 @@ python3 skills/install_skills.py --check
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
 | `2026-11-28` | **Add `github-bot-identity` skill** | Agents write to GitHub as their own App bots via `gh-bot <key>`; `spec-driven-development` / `spec-driven-implementation` now open PRs and reply to reviews as the bot, while `git push` stays as the user. |
+| `2026-11-28` | **Dynamic reusable workflow checkout** | Updated `.github/workflows/sdd-pr-review.yml` to check out `${{ job.workflow_repository }}` at `${{ job.workflow_sha }}` so callers work during incubation and after graduation. |
 | `2026-11-28` | **Add `sdd-pr-reviewer` agent & CI gate** | Implemented `agents/sdd-pr-reviewer` and reusable `.github/workflows/sdd-pr-review.yml` per `Spec 01` (shallow spec gate, composable stack profiles, single-shot Gemini evaluator, sticky PR comment, and thin ADK agent). |
