@@ -88,7 +88,7 @@ flowchart TB
 - Shallow spec discovery (`NN_*.md` in `specs/`), deterministic pre-checks, single-shot Gemini Developer API evaluation, an advisory severity verdict, and one GitHub PR review per reviewed head commit (inline comments + body) submitted as the reviewer GitHub App (fallback: caller `GITHUB_TOKEN`).
 
 ### Out of Scope (Non-Goals)
-- Repo scaffolding & automated CI onboarding skill for new repositories (owned by follow-up `Spec 02`).
+- Repo scaffolding & automated CI onboarding skill for new repositories.
 - GCP Vertex AI / Workload Identity Federation authentication (deferred unless enterprise GCP-only repos require it).
 - Blocking merges through CI exit codes (repository CI owns syntax/build gates; the reviewer's verdict is advisory) or automatic code-fix commits.
 - Running target repository build or unit test suites inside the reviewer (owned by each repo's own CI jobs).
