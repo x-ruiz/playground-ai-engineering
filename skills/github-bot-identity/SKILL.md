@@ -63,4 +63,4 @@ python3 skills/github-bot-identity/scripts/create_app.py --bot promotion --name 
 gh-bot claude whoami && gh-bot agy whoami
 ```
 
-App permissions: Metadata (read), Contents, Pull requests, and Issues (write), Checks and Actions (read). Webhooks are off. Credentials are stored only in `~/.config/gh-bot/<key>/` and are never committed.
+App permissions: Metadata (read), Contents, Pull requests, Issues, and Actions (write: Actions write lets agents dispatch workflows with `gh-bot <key> workflow run`), Checks (read). Webhooks are off. Credentials are stored only in `~/.config/gh-bot/<key>/` and are never committed.
