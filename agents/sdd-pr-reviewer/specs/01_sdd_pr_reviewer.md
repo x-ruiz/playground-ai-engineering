@@ -2,7 +2,7 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Status** | `Draft (Pending Approval)` |
+| **Status** | `Implemented` |
 | **Owner** | Xavier Ruiz |
 | **Component** | `agents/sdd-pr-reviewer` · Python `>=3.11` · `google-genai` + `google-adk` · GitHub Actions |
 | **Archetype / Tier** | Hybrid CLI / Library / GitHub Action · Full Spec (`12 TCs`) |
