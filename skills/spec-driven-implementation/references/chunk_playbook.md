@@ -8,6 +8,7 @@ Target small, self-contained chunks digestible in **5–10 minutes**:
 - **Size:** ~50–250 changed lines (hard ceiling ~400), usually `<= 6` files, **one concept** per chunk.
 - **Health:** Builds, lints, and passes tests standalone; ships tests with the code they prove.
 - **Slicing order:** (1) Contracts & domain types -> (2) Core behavior & invariants -> (3) Failure modes & negative `TC-*` -> (4) Integration, wiring, and docs/changelog. Use vertical slices for independent features, layered slices for shared contracts. Focused fixes may cleanly fit in **1 chunk**.
+- **Multi-PR rule:** If the plan totals over ~800 changed lines or 15 files (e.g. ~1,200 lines across 5 chunks), group chunks into 2+ PRs, each independently green and under budget, and open them in dependency order.
 - **Avoid:** Mega-chunks, separate "tests-only" chunks, or mixing mechanical renames with behavior changes.
 
 ---

@@ -18,6 +18,12 @@ Use this structure when drafting a spec in `specs/NN_<feature_name>.md`.
 >    - **Keep out of specs:** private/package-private helper signatures, HCL `local.*` names, literal expressions (`coalesce(try(...))`, `for_each`, `depends_on`), shell one-liners (`git config ...`, `git log ...`), third-party action internals, exact firewall priority integers or log/PR truncation constants, one-time migration shims (`migrations.tf` `moved {}` blocks), generic acronym glossaries (`API`, `JSON`, `SQL`), and internal config placement (e.g., `.tf` vs. Terragrunt `inputs`).
 >    - **Max 1 Mermaid diagram per spec:** Put one high-signal architecture diagram in Section 1; move extra sequence/routing diagrams and operational runbooks to `README.md`.
 >    - **3-Second Test:** *Would a downstream consumer, security auditor, or `TC-*` notice this change?* If **no**, leave it in code and out of the spec.
+> 5. **Scoping & Lifecycle Rules (enforced by `scripts/check_spec.py`):**
+>    - **One feature per spec:** More than one `and` / `&` in the title, or more than 6 In Scope bullets, means split it.
+>    - **Footprint row:** Estimate the implementation size in the header; over budget means split into specs, not just PRs.
+>    - **Frozen once `Implemented`:** Change a contract with a newer spec using `Supersedes: NN §x`; the old spec only gets the status `Superseded by NN`.
+>    - **Backward references only:** Reference lower-numbered specs by ID (never restate their paths or values), never newer ones, and never cite `Spec NN §x` outside the header. At most 6 cross-spec mentions.
+>    - **Statuses:** `Draft (Pending Approval)` → `Approved` → `Implemented` → `Superseded by NN`.
 
 ---
 
@@ -32,7 +38,10 @@ Use this structure when drafting a spec in `specs/NN_<feature_name>.md`.
 | **Owner** | <Owner Name> |
 | **Component** | `<module/path>` · <Primary Stack / Runtime> |
 | **Archetype / Tier** | <Archetype> · Mini-Spec (`5–10 TCs`) / Full Spec (`10–15 TCs`) |
-| **Depends On** | [`<prior_spec.md>`](./<prior_spec.md>) |
+| **Footprint (est.)** | ~N files · ~M changed lines (budget: ≤ 15 files, ≤ 800 lines; excl. lockfiles/generated) |
+| **Depends On** | `NN[, NN]` (lower-numbered specs only) |
+| **Supersedes** | `NN §x` (optional; lower-numbered only) |
+| **Tracking Issue** | `#N` (optional) |
 
 ---
 

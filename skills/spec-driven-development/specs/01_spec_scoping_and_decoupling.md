@@ -2,7 +2,7 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Status** | `Draft (Pending Approval)` |
+| **Status** | `Implemented` |
 | **Owner** | Xavier Ruiz |
 | **Component** | `skills/spec-driven-development` (rules + `scripts/check_spec.py`) · `skills/spec-driven-implementation` · Python stdlib |
 | **Archetype / Tier** | CLI Tool + Process Rules · Full Spec (`12 TCs`) |
@@ -68,7 +68,7 @@ flowchart LR
 ### Key Design Decisions
 - **Specs are decision records, not living docs:** Once implemented, a spec is frozen; later changes are new specs that declare what they supersede, like ADRs. The living picture moves to `README.md` and the generated index.
 - **References point backward only:** A spec may depend on or supersede older specs, never name newer ones, so adding a spec can never require editing an old one.
-- **Reference by ID, not by restating:** A spec names another spec's contract ("the catalog outputs of Spec 04") but never repeats its paths, filenames, or values, so renames touch only the owning spec or the code.
+- **Reference by ID, not by restating:** A spec names another spec's contract ("the catalog outputs of the storage spec") but never repeats its paths, filenames, or values, so renames touch only the owning spec or the code.
 - **Budget the implementation, not just the document:** A footprint estimate catches specs that are short at contract altitude but imply very large diffs.
 - **Deterministic enforcement:** A stdlib linter runs before every spec PR at zero model tokens; rules the linter cannot judge stay in the skill text and the review rubric.
 
@@ -192,9 +192,9 @@ The generator owns only the block between `<!-- spec-index:start -->` and `<!-- 
 | `TC-002` (`REQ-01`) | Title "Manifest, Promotion & Storage" | Error: title conjunctions |
 | `TC-003` (`REQ-02`) | Footprint `~36 files · ~2300 lines` | Error: over budget |
 | `TC-004` (`REQ-02`) | Footprint row missing | Error: missing row |
-| `TC-005` (`REQ-07`) | Spec 04 mentions Spec 05 | Error: forward reference |
-| `TC-006` (`REQ-08`) | `Spec 01 §4.1` in a Non-Goals bullet | Error: `§` citation |
-| `TC-007` (`REQ-06`) | `Supersedes: 06 §4` in Spec 05 | Error: not backward |
+| `TC-005` (`REQ-07`) | A spec mentions a higher-numbered spec | Error: forward reference |
+| `TC-006` (`REQ-08`) | A section citation of another spec in a Non-Goals bullet | Error: `§` citation |
+| `TC-007` (`REQ-06`) | `Supersedes` names a higher-numbered spec | Error: not backward |
 | `TC-008` (`REQ-05`) | Body edit to an `Implemented` spec vs. `--base main` | Error: frozen edit |
 | `TC-009` (`REQ-09`) | `--index` twice on a directory | Identical `specs/README.md`; statuses and `Superseded by` shown |
 | `TC-010` (`REQ-03`) | Clean Mini-Spec | Exit `0`; no output beyond a pass line |
