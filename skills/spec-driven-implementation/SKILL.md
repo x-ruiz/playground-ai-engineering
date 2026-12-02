@@ -39,7 +39,7 @@ Governs **all engineering development** in repos with SDD specs: greenfield impl
 
 **Phase 5: Commit, PR, watch.**
 1. If an Approved spec is fully done, set `Status: Implemented` and stage it.
-2. Conventional Commit, `git push -u`.
+2. Conventional Commit, `git push -u`. If the spec has a `Tracking Issue` row, put `Closes #N` in the PR body.
 3. `gh pr view --json url,state`: create the PR with the playbook §6A body, or `pr edit` the existing one.
 4. Start the watcher **first** (`pr_watch.sh listen <url>` as a background task, no polling), then `pr_watch.sh notify <url> ready`.
 5. Reply with the brief handoff (playbook §6B). Do not repeat the PR body.
