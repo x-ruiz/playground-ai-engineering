@@ -2,7 +2,7 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Status** | `Draft (Pending Approval)` |
+| **Status** | `Implemented` |
 | **Owner** | Xavier Ruiz |
 | **Component** | `skills/github-issues` (`SKILL.md` + `scripts/issues.py`) · Python stdlib · `gh` / `gh-bot` |
 | **Archetype / Tier** | CLI Tool · Full Spec (`11 TCs`) |
