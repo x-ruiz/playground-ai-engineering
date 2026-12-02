@@ -1,11 +1,7 @@
 ---
 name: github-bot-identity
 description: >-
-  Act on GitHub pull requests, issues, and comments as the agent's own GitHub App bot
-  (`x-ruiz-claude[bot]` for Claude Code, `x-ruiz-agy[bot]` for Antigravity/agy) instead of
-  as the human user, via the `gh-bot` wrapper around `gh`. Use whenever an agent opens or
-  edits a PR, posts PR/issue comments, replies to review threads, or otherwise writes to
-  GitHub through `gh`/`gh api`; also use to create or repair a bot identity.
+  Act on GitHub PRs, issues and comments as the agent's own GitHub App bot via the `gh-bot` wrapper, not as the user. Use for any `gh` write (PRs, comments, review replies) or to create/repair a bot identity.
 ---
 
 # GitHub Bot Identity

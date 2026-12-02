@@ -15,7 +15,9 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 │       ├── specs/01_sdd_pr_reviewer.md
 │       ├── src/sdd_pr_reviewer/
 │       └── tests/
+├── AGENTS.md                                  # Repo conventions + commands for coding agents
 ├── skills/
+│   ├── skill_budget.py                        # Per-skill size budget check (token proxy)
 │   ├── install_skills.py                      # Cross-platform symlink installer for all skills under skills/
 │   ├── github-bot-identity/                   # Per-agent GitHub App bots + `gh-bot` token wrapper
 │   │   ├── README.md                          # Setup guide (PATH, App creation, presets)
@@ -32,10 +34,13 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 │   │   └── SKILL.md
 │   ├── spec-driven-development/               # Language-agnostic SDD coach & Staff diff review
 │   │   ├── SKILL.md
-│   │   └── references/
+│   │   ├── references/
+│   │   ├── scripts/check_spec.py              # Deterministic spec linter + living index
+│   │   └── tests/
 │   └── spec-driven-implementation/            # Staff-style chunked implementation of Approved SDD specs
 │       ├── SKILL.md
-│       └── references/chunk_playbook.md
+│       ├── references/chunk_playbook.md
+│       └── scripts/pr_watch.sh                # `gh event listen` watcher + macOS notify
 └── README.md
 ```
 
@@ -83,6 +88,7 @@ python3 skills/install_skills.py --check
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
+| `2026-12-01` | **Token discipline for SDD skills** | Added `AGENTS.md`, `check_spec.py` spec linter + index generator (with tests), `pr_watch.sh` watcher/notifier, `skill_budget.py` size check and `skills-ci.yml`. Trimmed `spec-driven-implementation` (11.7 KB → 5.4 KB) and `spec-driven-development`, shortened all skill descriptions, and moved duplicated rules to one place. |
 | `2026-11-29` | **Graduation accepts the `foundation-*` prefix** | `graduate-playground-project` Guardrail 6 and checklist §4 regex now allow `foundation-` (org-level base, one per cloud, e.g. `foundation-google-cloud`), matching the profile repo convention. |
 | `2026-11-29` | **Org bootstrap renamed to `foundation-google-cloud`** | References updated from `x-ruiz/platform-gcp-org-bootstrap` to [`x-ruiz/foundation-google-cloud`](https://github.com/x-ruiz/foundation-google-cloud) (GCF, Google Cloud Foundation): a foundation that platforms build on. Names only; synced variable/secret names and live resources are unchanged. |
 | `2026-11-29` | **Graduation enforces kebab-case repo names** | `graduate-playground-project` gains Guardrail 6: target repos must match `^(playground|project|platform|sdk|agent|tutorial)-[a-z0-9]+(-[a-z0-9]+)*$` (snake_case source dirs are converted; non-conforming requests are refused with a conforming alternative), re-validated before `gh repo create` (checklist §4). Bootstrap references renamed to `platform-gcp-org-bootstrap`. |
