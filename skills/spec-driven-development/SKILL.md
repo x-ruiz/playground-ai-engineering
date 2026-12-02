@@ -37,7 +37,7 @@ Drives a disciplined, language-agnostic Spec-Driven Development loop where **the
 2. **Round 2 (optional, max 3–4 closing questions):** Give concise Staff-level architectural feedback on any trade-offs or design questions the user raised in Round 1, then resolve remaining edge cases before writing the spec.
 
 ### Phase 3: Draft & Open Spec PR for Approval
-1. Read [references/spec_template.md](./references/spec_template.md) (and follow the `mermaid-diagrams` skill for the Section 1 architecture diagram).
+1. Read [references/spec_template.md](./references/spec_template.md) (and follow the `mermaid-diagrams` skill for the Section 1 architecture diagram). If the work comes from an issue, run `github-issues` `pickup` first to pre-fill Round 1, add a `Tracking Issue` header row, put `Refs #N` in the spec PR body, then run its `link-spec`.
 2. Determine the next zero-padded sequential filename (`NN_<snake_case_feature>.md`) in the user's chosen `specs/` directory.
 3. Create (or reuse) a dedicated spec branch (`spec/NN-<slug>`) off the updated default branch—never commit a draft spec directly to `main`/`master`.
 4. Write the spec with `Status: Draft (Pending Approval)` covering all 6 preview-first Core Skeleton sections:
