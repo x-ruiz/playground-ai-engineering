@@ -67,7 +67,7 @@ flowchart LR
 - **Plan first, apply explicitly:** Every run prints the full step plan; nothing changes without `--apply`, matching the review-before-mutate habit of the rest of the repo.
 - **Push as operator, PR as bot:** Writing `.github/workflows/*` needs a workflows permission no bot App holds, so commits are pushed with the operator's credentials and only the PR is opened by the agent's bot.
 - **Template, not a stub spec:** The `specs/` scaffold never contains an `NN_*.md` file, so the reviewer's missing-spec `Critical` keeps firing until a real spec is written.
-- **Interim secrets are temporary:** Per-repo secrets are set only until Spec 03's central secrets broker lands, which retires this step.
+- **Interim secrets are temporary:** Per-repo secrets are an interim measure until a central secrets broker replaces this step.
 
 ### Done Looks Like
 - `uv run ruff check src tests` and `uv run pytest` pass from `agents/sdd-pr-reviewer/`.
@@ -85,7 +85,7 @@ flowchart LR
 
 ### Out of Scope (Non-Goals)
 - Onboarding many repositories in one run (operators loop in the shell).
-- Long-term per-repo secrets (replaced by Spec 03's central secrets broker).
+- Long-term per-repo secrets (to be replaced by a central secrets broker).
 - Branch protection, rulesets, or required checks (the reviewer is advisory).
 - Offboarding or deleting anything from a target repository.
 
@@ -106,7 +106,7 @@ flowchart LR
 | ID | What | Why | How |
 | :--- | :--- | :--- | :--- |
 | `REQ-04` | Trigger label | Lets the operator opt PRs into review | Creates `sdd-review` when missing |
-| `REQ-05` | Interim secrets | Reviewer needs credentials until Spec 03 | Sets missing reviewer secrets from local sources; never overwrites unless asked |
+| `REQ-05` | Interim secrets | Reviewer needs credentials until a central broker exists | Sets missing reviewer secrets from local sources; never overwrites unless asked |
 | `REQ-06` | Caller workflow PR | Workflow changes stay reviewable | Pushes an onboarding branch with the rendered caller workflow and opens or updates one PR |
 | `REQ-07` | `specs/` template | Guides the first real spec without faking one | Adds a non-numbered template to the PR only when no `NN_*.md` spec exists |
 
@@ -115,7 +115,7 @@ flowchart LR
 | ID | What | Why | How |
 | :--- | :--- | :--- | :--- |
 | `REQ-08` | Thin onboarding skill | Agents onboard repos the same way humans do | Skill runs plan, shows it, applies on user confirmation |
-| `REQ-09` | Backward-compatible CLI | Existing CI callers keep working | Invocation without a subcommand remains review mode (Spec 01 §4.2) |
+| `REQ-09` | Backward-compatible CLI | Existing CI callers keep working | Invocation without a subcommand remains review mode (Spec 01) |
 
 ---
 
@@ -126,7 +126,7 @@ flowchart LR
 | Command | Arguments | Exit Codes |
 | :--- | :--- | :--- |
 | `sdd-pr-review onboard` | `--repo owner/name` plus flags in §4.2 | `0` plan printed or all steps done/existing · `2` preflight or step failure |
-| `sdd-pr-review` (no subcommand) | Spec 01 §4.2 | Unchanged (Spec 01 §4.3) |
+| `sdd-pr-review` (no subcommand) | Spec 01 | Unchanged (Spec 01) |
 
 ### 4.2 Flags (`onboard`)
 
