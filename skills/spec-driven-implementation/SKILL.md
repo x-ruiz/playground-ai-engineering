@@ -1,76 +1,46 @@
 ---
 name: spec-driven-implementation
 description: >-
-  Staff Software / Platform Engineer development workflow for ANY repository that contains
-  a Spec-Driven Development (SDD) spec file in the root or any subdirectory (`specs/*.md`,
-  `**/specs/*.md`). Trigger this skill for ALL development work in such repositories—whether
-  implementing an Approved spec from scratch, iterating on an existing feature, fixing a bug,
-  or making infra/IAM/config changes. Surveys the repo read-only, opens (or reuses) a feature
-  branch, decides at SDD contract altitude whether the spec needs updating, proposes a small
-  numbered Chunk Plan, implements one tested chunk at a time with concise updates, maintains
-  Obsidian Violet Mermaid diagrams and a `README.md` changelog, runs full verification and a
-  final spec checklist pass, pushes the feature branch, and automatically opens (or updates)
-  a PR with a detailed change description—keeping the final chat reply brief instead of
-  repeating a lengthy report.
+  Staff-engineer workflow for ALL development in any repo containing SDD specs
+  (`specs/*.md`, `**/specs/*.md`): implement Approved specs, iterate, fix bugs, change
+  infra/config. Plans a chunked, approval-gated change on a feature branch, ships tested
+  chunks, opens a detailed PR, and watches it for review comments.
 ---
 
 # Spec-Driven Implementation
 
-Governs **all engineering development** in any repository containing SDD specs (`specs/*.md` or `**/specs/*.md`)—both greenfield implementation of an **Approved** spec and iterative follow-up changes. The agent works like a Staff Engineer: plan before coding, ship small tested chunks on a feature branch, keep specs/diagrams/changelogs in sync without noise, keep chat output lean, and put the detailed change breakdown in the GitHub PR description.
+Governs **all engineering development** in repos with SDD specs: greenfield implementation of an **Approved** spec and iterative follow-ups. Work like a Staff Engineer: plan first, ship small tested chunks on a feature branch, keep specs/diagrams/changelog in sync, keep chat lean, put the detail in the PR. Counterpart of `spec-driven-development` (drafts specs, reviews user-written diffs).
 
-Counterpart of `spec-driven-development` (which drafts specs and reviews user-written diffs).
+## References (read on demand)
+- [references/chunk_playbook.md](./references/chunk_playbook.md): chunk sizing, templates (plan, update, drift report, PR body, handoff), review-watch loop (§7). Read it at Phase 2.
+- [../mermaid-diagrams/SKILL.md](../mermaid-diagrams/SKILL.md): only when touching diagrams.
+- [scripts/pr_watch.sh](./scripts/pr_watch.sh): `listen <pr-url>` starts the review watcher; `notify <pr-url> ready|fixed|replied` sends the macOS alert and opens the PR.
 
-## Reference Assets
-- **Chunk Playbook (Phases 2–5):** [references/chunk_playbook.md](./references/chunk_playbook.md) — Sizing heuristics, Spec/Mermaid/Changelog gates, compact templates, and PR description format.
-- **Mermaid Pattern (when touching diagrams):** [../mermaid-diagrams/SKILL.md](../mermaid-diagrams/SKILL.md) — Obsidian Violet dark-mode theme and `scripts/validate_mermaid.py`.
-
-## Non-Negotiable Guardrails
-1. **Trigger on every spec-backed repo.** Check for `specs/*.md` or `**/specs/*.md` before coding. For greenfield spec builds, refuse to implement unless `Status: Approved` and all `Depends On` specs are met (hand back to `spec-driven-development`).
-2. **The spec is the contract.** Faithfully implement §4 contracts, §5 invariants/failure modes, and §6 `TC-*`. Never implement Non-Goals or silently invent contract behavior.
-3. **Spec-update altitude (Black-Box Boundary Rule).** Update the spec **only** for contract/decision-level changes observable across a boundary (§1 design decisions/topology, §3 `REQ-*`, §4 public APIs/inputs/outputs/IAM, §5 invariants/failure modes, §6 `TC-*`). Never update specs for code-level internals (locals/wiring, private refactors, renames, formatting, migration shims, test-only cleanups). Max 1 Mermaid diagram per spec.
-4. **Spec-drift circuit breaker.** If the spec is ambiguous, contradictory, or unimplementable as written, **stop immediately** and present a compact Spec-Drift Report (playbook §5) with options.
-5. **Small chunks, approval-gated.** One chunk at a time unless the user opts into batch mode or the task fits in a single small chunk. Failing checks or spec drift always halt the loop.
-6. **Feature branch + automated PR (never push to default branch, never auto-merge).**
-   - Never commit/push directly to `main`/`master`. Create `feat/<slug>`, `fix/<slug>`, or `chore/<slug>`—or reuse the active feature branch when iterating on the same change.
-   - Stage each approved chunk (`git add`) during Phase 3. Never force-push or `git reset --hard` without explicit consent.
-   - Once verified, commit, push, and automatically open (or update) a PR via `gh pr create` / `gh pr edit` with the detailed change description. Never auto-merge.
-7. **Tests, Changelog & Mermaid travel with code.** Every chunk ships tests for its `REQ-*`/`TC-*` or regression. Keep `README.md` features + `## Changelog` current. Update affected Mermaid diagrams in the Obsidian Violet pattern and validate with `validate_mermaid.py --strict-warnings`.
-8. **Stay in the blast radius.** No drive-by refactors, untouched-file reformatting, or unrequested dependency upgrades.
-9. **Token discipline (lean chat, rich PR).**
-   - Never dump raw `git diff` blocks into chat (use `git diff --stat` + concise bullets; the user reviews full diffs in their IDE or the PR).
-   - Never output a lengthy Sign-Off report in chat at the end—put the detailed write-up in the **PR description** and reply in chat with a brief 3–5 line handoff (PR URL, verification status, and any deferred/open items).
-   - Batch independent read/search/check commands; avoid re-reading files or re-running passing checks unnecessarily.
-
----
+## Guardrails
+1. **Spec-backed repos only.** Check for `specs/*.md` before coding. Greenfield builds require `Status: Approved` and met `Depends On`; otherwise hand back to `spec-driven-development`.
+2. **The spec is the contract.** Implement §4 contracts, §5 invariants/failure modes and §6 `TC-*`. Never implement Non-Goals or invent contract behavior.
+3. **Update specs at contract altitude only** (design/topology, `REQ-*`, public contracts/IAM, invariants/failures, `TC-*`). Never for internals: locals, private refactors, renames, formatting, shims, test-only cleanups. `Implemented` specs are frozen: change them only via a newer spec. Run `spec-driven-development/scripts/check_spec.py` on any spec you touch.
+4. **Spec-drift circuit breaker.** If the spec is ambiguous, contradictory or unimplementable, stop and post a Spec-Drift Report (playbook §5).
+5. **Small chunks, approval-gated.** One chunk at a time unless the user opts into batch mode. A plan over ~800 changed lines or 15 files becomes one PR per chunk group. Failing checks or drift halt the loop.
+6. **Feature branch + PR, never auto-merge.** Never commit to `main`/`master`; use `feat|fix|chore/<slug>` or the active feature branch. No force-push or `reset --hard` without consent. GitHub *writes* (`pr create|edit|comment`, review replies) go through `gh-bot <key> …` per the `github-bot-identity` skill, never silently as the user. Reads, `gh event listen` and `git push` stay plain.
+7. **Tests, README changelog and Mermaid travel with code.** Every chunk ships tests for its `REQ-*`/`TC-*`. Keep README features and `## Changelog` current; validate touched diagrams with `validate_mermaid.py --strict-warnings`.
+8. **Stay in the blast radius.** No drive-by refactors, reformatting or dependency upgrades.
+9. **Lean chat, rich PR.** Never paste raw `git diff` (use `--stat` + bullets). Final reply is 3–5 lines (playbook §6B). Post all review replies on the PR itself, automatically, with no permission prompt, and keep chat to one status line. Batch independent reads/checks; don't re-read files or re-run passing checks.
 
 ## Workflow
 
-### Phase 1: Pre-Flight & Branch Setup (Read-Only)
-1. Locate governing `**/specs/*.md` (confirm `Status: Approved` and met `Depends On` for greenfield builds) and read relevant `README.md`, build/test manifests, and affected files. Identify exact targeted test, full test, build, and lint commands.
-2. Check git state (`git status`, `git branch --show-current`): pause if unrelated dirty changes exist; switch from `main`/`master` to a new feature branch (or reuse the active feature branch for the same change).
-3. Decide impact on (a) SDD spec (contract-altitude update vs. no update), (b) Mermaid diagrams, and (c) `README.md` features/`## Changelog`.
+**Phase 1: Pre-flight (read-only).** Find the governing spec and confirm status. Read `AGENTS.md`/`README.md` and manifests for build, lint, test commands (don't rediscover what `AGENTS.md` already states). Check `git status`/branch; pause on unrelated dirty changes; leave `main` for a feature branch. Decide spec / diagram / README impact.
 
-### Phase 2: Chunk Plan (Approval Gate)
-1. Read [references/chunk_playbook.md](./references/chunk_playbook.md).
-2. Present a compact **Chunk Plan** (playbook §3): typically 1–6 chunks (~50–250 lines each), branch name, `REQ-*`/`TC-*` mapping, spec/diagram/README decisions, and commands.
-3. Wait for user approval (and per-chunk vs. batch mode for multi-chunk plans).
+**Phase 2: Chunk Plan (approval gate).** Read the playbook, present the compact plan (playbook §3: 1–6 chunks of ~50–250 lines, branch, `REQ-*`/`TC-*` mapping, decisions, commands), wait for approval and per-chunk vs batch mode.
 
-### Phase 3: Chunk Loop (Repeat per Chunk)
-1. Implement only the chunk's approved scope (code, tests, and any assigned spec/Mermaid/`README.md` update). Run `git add -N` on new files so `git diff --stat` includes them.
-2. Run targeted build, lint/format, and tests (plus `validate_mermaid.py --strict-warnings` if Mermaid was touched). Fix in-scope failures; trip the drift breaker on spec contradictions.
-3. Post a **compact Chunk Update** (playbook §4: 1–2 sentence summary, `REQ-*`/`TC-*`, pass/fail line, `git diff --stat`, notable decisions—**no full `git diff` dump**).
-4. On approval, `git add` the chunk and proceed. On requested changes, revise in place. Never silently discard work.
+**Phase 3: Chunk loop.** Implement only the approved chunk (`git add -N` new files), run targeted build/lint/tests (+ Mermaid validator if touched), fix in-scope failures, post a compact Chunk Update (playbook §4), then on approval `git add` and continue.
 
-### Phase 4: Final Verification & Checklist Pass
-1. Confirm `README.md` features/`## Changelog`, contract-altitude spec updates (zero app code blocks), and Mermaid validation (`--strict-warnings`).
-2. Run the **full** build, lint/format, and test suite once.
-3. Run a **quick spec checklist pass** (every in-scope `REQ-*`/`TC-*` covered, zero Non-Goals, invariants/error handling intact, diff stays within blast radius).
-4. Fix any blocking issues found before opening the PR; note any minor follow-ups in the PR description.
+**Phase 4: Final verification.** Confirm README/changelog, contract-altitude spec edits (no app code blocks, `check_spec.py` clean) and diagram validation. Run the full build/lint/tests once, then a quick `REQ-*`/`TC-*`/Non-Goals checklist pass. Fix blockers.
 
-### Phase 5: Commit, Push & Detailed PR (Brief Chat Handoff)
-1. If all chunks of an Approved spec are complete, set the spec's `Status` to `Implemented` and stage it.
-2. Commit staged changes with a concise Conventional Commit message (`feat(...)`, `fix(...)`, `chore(...)`) and push (`git push -u origin <branch>`).
-3. Check for an existing PR (`gh pr view --json url,state`):
-   - **No open PR:** open one via `gh pr create` using the **Detailed PR Description** template (playbook §6) covering what changed & why, spec/diagram/changelog decisions, verification results, `REQ-*`/`TC-*` coverage, deviations, and diff summary.
-   - **Open PR exists:** update its description with `gh pr edit` (or post a brief update comment) so the PR always reflects the full current state.
-4. Reply in chat using the **Brief Chat Handoff** (playbook §6 — 3–5 lines: PR URL, checks, docs/spec status, and any open/deferred items). **Do not repeat the PR description or generate a lengthy report in chat.** Never auto-merge.
+**Phase 5: Commit, PR, watch.**
+1. If an Approved spec is fully done, set `Status: Implemented` and stage it.
+2. Conventional Commit, `git push -u`. If the spec has a `Tracking Issue` row, put `Closes #N` in the PR body.
+3. `gh pr view --json url,state`: create the PR with the playbook §6A body, or `pr edit` the existing one.
+4. Start the watcher **first** (`pr_watch.sh listen <url>` as a background task, no polling), then `pr_watch.sh notify <url> ready`.
+5. Reply with the brief handoff (playbook §6B). Do not repeat the PR body.
+6. On wakeup, follow playbook §7: anchor-check every inline comment, reply on the PR (inline + `pr comment` for review-body feedback), fix and push clear in-scope requests, answer questions or drift on the PR without altering contracts, re-arm the watcher, `notify … fixed|replied`. On merged/closed, stop with one line. On timeout (exit `8`), offer to re-arm or fall back to `/schedule`.

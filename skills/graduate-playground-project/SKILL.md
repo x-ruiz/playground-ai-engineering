@@ -1,17 +1,7 @@
 ---
 name: graduate-playground-project
 description: >-
-  Graduate a self-contained project directory from a playground or incubator monorepo
-  (e.g., `playground-cloud-engineering`, `playground-ai-engineering`,
-  `playground-data-engineering`) into its own standalone Git repository with preserved
-  history (`git subtree split`) or fresh init, decoupled paths and CI/CD workflows,
-  tailored `.gitignore`, polished standalone `README.md`, migration of relevant specs
-  (moved into the new repo and renumbered, with the playground's remaining specs
-  re-sequenced), optional `LICENSE`, local
-  build/test verification, optional GitHub creation via `gh`, automatic GitHub profile
-  homepage (`<owner>/<owner>` README) update, and explicitly gated playground cleanup.
-  Use whenever the user asks to graduate, promote, extract, split out, or mature a
-  playground directory into a standalone repository.
+  Graduate a playground monorepo subdirectory into its own standalone repo: coupling and secret audit, history-preserving split, CI/path decoupling, README, verification, optional `gh repo create`, gated cleanup.
 ---
 
 # Graduate Playground Project
@@ -29,6 +19,7 @@ Extracts a mature subdirectory from a playground monorepo into a clean, self-suf
 3. **Zero secret leakage.** Audit both the working tree and (when preserving history) commit history for `.env`, `*.tfstate*`, `*.tfvars`, private keys, credentials, or hardcoded machine-local paths before creating or pushing a remote.
 4. **Verify locally before publishing.** Always run the project's real format, lint, static check, and test commands from the standalone repository root—never push untested path or CI rewrites.
 5. **Gate playground cleanup.** Never delete `<source_dir>` or its workflows from the source playground repo automatically. Only prune after the standalone repo is verified (and pushed, if remote was requested) **and** the user explicitly confirms cleanup.
+6. **Kebab-case, prefix-conformant repo names.** The target repository name must match `^(playground|foundation|project|platform|sdk|agent|tutorial)-[a-z0-9]+(-[a-z0-9]+)*$`: lowercase words joined by hyphens, starting with the stage prefix from the owner's profile convention (`foundation-*` org-level base, one per cloud, `project-*` self-contained builds, `platform-*` shared infrastructure built on a foundation, `sdk-*` libraries, `agent-*` AI agents, `tutorial-*` exercises). Derive the default from `<source_dir>` by converting snake_case to kebab-case (`platform_unified_data_gcp` → `platform-unified-data-gcp`). If the user proposes a non-conforming name (underscores, uppercase, missing prefix), say why it breaks the convention and offer the closest conforming name. Never create, rename, or push to a repository whose name fails this check (re-validate right before `gh repo create`; see checklist §4).
 
 ---
 
@@ -47,11 +38,11 @@ Extracts a mature subdirectory from a playground monorepo into a clean, self-suf
    - Matching release tags (e.g., `udp-gcp-v*`) and external bindings (GCP WIF `attribute_condition`, GitHub Actions vars/secrets, local symlinks).
    - Secret/hygiene risks in working tree and `git log -- <source_dir>`.
    - **Specs:** find every `specs/` directory in the playground and classify each spec as *Inside*, *Relevant (outside)*, *Shared*, or *Unrelated* to `<source_dir>`, plus every file that references a spec by filename or number (checklist §8.1).
-4. Present a concise **Graduation Readiness Snapshot** (detected stack, coupling items, associated workflows/tags, hygiene findings, spec classification, and suggested target repo name/path).
+4. Present a concise **Graduation Readiness Snapshot** (detected stack, coupling items, associated workflows/tags, hygiene findings, spec classification, and a suggested kebab-case target repo name/path per Guardrail 6).
 
 ### Phase 2: Graduation Plan & Confirmation
 Confirm the exact plan in one concise round (proposing concrete defaults):
-1. **Target repo name & local path** (default: sibling directory `../<repo-name>` next to the playground repo).
+1. **Target repo name & local path:** a kebab-case, prefix-conformant name (Guardrail 6), e.g. `platform-unified-data`, with the local path defaulting to the sibling directory `../<repo-name>` next to the playground repo. Offer only conforming names as options.
 2. **Git history strategy:** `git subtree split` (default, preserves `<source_dir>` commit history) vs. clean single-commit `git init` (recommended if history has secrets/noise or user prefers a clean slate).
 3. **Coupling resolution:** how to decouple each Phase 1 cross-directory dependency (bundle/vendor, parameterize, or extract).
 4. **Spec migration & renumbering:** which specs move to the new repo, which *Shared* specs stay (or are copied), and the two old → new renumbering tables—one for `<target_repo>/specs/` and one for each affected playground `specs/` directory (checklist §8.2).
@@ -89,6 +80,7 @@ Stop and wait for explicit approval before Phase 3.
 ### Phase 6: Remote Publishing, Profile Homepage Update, Re-Bindings & Gated Playground Cleanup
 1. **Remote Publishing (if approved):**
    - Match the user's remote protocol (SSH vs. HTTPS) from existing sibling repos.
+   - Re-validate the repo name against Guardrail 6 (checklist §4); stop if it fails.
    - Create the GitHub repo via `gh repo create` with the confirmed visibility (`--private` or `--public`), push `main`, and push any remapped release tags.
 2. **GitHub Profile Homepage Update (`<owner>/<owner>` README — Automatic on Remote Graduation):**
    - Whenever a repo is published to GitHub (unless the user explicitly opts out or the repo is strictly private and shouldn't be linked publicly), automatically update the owner's GitHub profile repository README (e.g., `x-ruiz/x-ruiz/README.md`) following [references/graduation_checklist.md](./references/graduation_checklist.md):

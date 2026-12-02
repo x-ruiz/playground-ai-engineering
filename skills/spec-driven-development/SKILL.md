@@ -1,14 +1,7 @@
 ---
 name: spec-driven-development
 description: >-
-  Guide the user through Spec-Driven Development (SDD) in any language or stack:
-  inspect the repository read-only, conduct a concise 1-2 round design interview,
-  draft an implementation-free spec in `specs/` using the Core Skeleton + Archetype
-  Contract structure (Goal, Non-Goals, Functional Requirements, Contract, Invariants/Failure
-  Modes, Acceptance Matrix TC-*), open a GitHub PR on a spec branch for user review,
-  and later perform a strict Staff Engineer `git diff` review against the approved spec.
-  Use whenever the user asks to practice SDD, draft a feature spec before coding it
-  themselves, or review their implementation diff against a spec.
+  SDD coach for any stack: read-only repo survey, short design interview, implementation-free spec in `specs/` opened as a PR, and strict Staff-level `git diff` review against the approved spec. Use for drafting a spec before coding or reviewing your own implementation.
 ---
 
 # Spec-Driven Development (SDD) Coach
@@ -23,14 +16,8 @@ Drives a disciplined, language-agnostic Spec-Driven Development loop where **the
 1. **Never write implementation or test code for the user.** Do not create or edit source/test files during speccing or review unless the user explicitly exits SDD mode and asks you to code.
 2. **No application code blocks inside specs.** Express public APIs, types, method signatures, and error hierarchies using **Markdown tables and prose**—never fenced `java`, `python`, `ts`, `go`, `rust`, etc. snippets. The **only** allowed code blocks in a spec are external data/wire/config payload examples (YAML, JSON, `.textproto`, `.properties`, HTTP JSON, CLI flags), ASCII trees, and `mermaid` diagrams.
 3. **Read before asking.** Never interview the user until you have inspected the project's build/package manifests, directory structure, dependencies, and any existing `specs/`.
-4. **Enforce Spec Sizing & Altitude (Black-Box Boundary Rule).** Keep every spec within **80–160 lines / 5–10 TCs** (Mini-Spec) or **160–250 lines / 10–15 TCs** (Full Spec). If a request spans multiple lifecycle tiers (e.g., one-time bootstrap vs. continuous GitOps), multiple build artifacts/modules, or exceeds ~250 lines / 15 TCs, proactively propose splitting it into sequential specs before drafting.
-   - **Spec-Level Only (Observable Across a Boundary):** Public APIs/interfaces, module inputs & outputs, ownership rules, ADRs, external schemas, IAM/security boundaries, cost/SLA invariants, failure contracts, and `TC-*` pass conditions.
-   - **Code-Level Ban List (Never Put in Specs):** Private/package-private helper signatures, internal HCL `local.*` names, literal language expressions (`coalesce(try(...))`, `for_each`, `depends_on`), shell one-liners (`git config ...`, `git log ...`), third-party action/tool internals (temp credential file names), exact firewall priority integers or character-truncation constants, one-time migration shims (`migrations.tf` `moved {}` blocks), generic acronym glossaries (`API`, `JSON`, `SQL`), or config placement tweaks (e.g., `.tf` literal vs. Terragrunt `inputs`). Put operational runbooks and extra diagrams in `README.md`.
-   - **Max 1 Mermaid Diagram per Spec:** Keep Section 1 to **one** high-signal Obsidian Violet architecture diagram; place supplementary routing/sequence diagrams in `README.md`.
-5. **Preview-First Readability & Single Source of Truth.** Every spec must be effortless to scan in GitHub, IDE, and Obsidian preview panes:
-   - Lead Section 1 with a plain-English **TL;DR**, an **Obsidian Violet dark-mode Mermaid diagram** (following the `mermaid-diagrams` skill), and concise **Key Design Decisions** (*why* this design).
-   - Format Section 3 (`Functional Requirements`) as compact 4-column tables (`| ID | What | Why | How |`) grouped by component/theme—1 concise line per cell, stating capability, rationale, and high-level mechanism while keeping exact parameter names, defaults, and regexes **once** in Section 4 Contract tables (zero repetition).
-   - **No comma-list bullets:** Keep bullets to clean, plain-English sentences. Whenever a section enumerates **3+ attributes, resources, commands, APIs, labels, or regex patterns**, render it as a compact Markdown table (max **3–4 columns**, **one symbol per row**, separate Inputs and Outputs tables, 1–2 line cells).
+4. **Enforce Spec Sizing & Altitude (Black-Box Boundary Rule).** Mini-Spec 80–180 lines / 5–10 TCs, Full Spec 160–260 lines / 10–15 TCs; propose a split first if a request spans lifecycle tiers, modules, or ~260 lines / 15 TCs. One feature per spec, with a `Footprint (est.)` header row (≤ 15 files, ≤ 800 lines); `Implemented` specs are frozen (use `Supersedes: NN §x` in a newer spec); references point backward only (template rule 5). Specs hold only what is observable across a boundary (public APIs, inputs/outputs, ownership, ADRs, external schemas, IAM/security, cost/SLA, failure contracts, `TC-*`). The Code-Level Ban List, the 3-Second Test and the 1-Mermaid-diagram cap live in [spec_template.md](./references/spec_template.md) rules 3–4; apply them, don't restate them.
+5. **Preview-First Readability.** Section 1 leads with a TL;DR, one Obsidian Violet Mermaid diagram (`mermaid-diagrams` skill) and Key Design Decisions. Requirements are `| ID | What | Why | How |` tables; exact names and defaults appear once, in the §4 Contract. Any list of 3+ items becomes a table of at most 4 columns, one symbol per row.
 
 ---
 
@@ -50,7 +37,7 @@ Drives a disciplined, language-agnostic Spec-Driven Development loop where **the
 2. **Round 2 (optional, max 3–4 closing questions):** Give concise Staff-level architectural feedback on any trade-offs or design questions the user raised in Round 1, then resolve remaining edge cases before writing the spec.
 
 ### Phase 3: Draft & Open Spec PR for Approval
-1. Read [references/spec_template.md](./references/spec_template.md) (and follow the `mermaid-diagrams` skill for the Section 1 architecture diagram).
+1. Read [references/spec_template.md](./references/spec_template.md) (and follow the `mermaid-diagrams` skill for the Section 1 architecture diagram). If the work comes from an issue, run `github-issues` `pickup` first to pre-fill Round 1, add a `Tracking Issue` header row, put `Refs #N` in the spec PR body, then run its `link-spec`.
 2. Determine the next zero-padded sequential filename (`NN_<snake_case_feature>.md`) in the user's chosen `specs/` directory.
 3. Create (or reuse) a dedicated spec branch (`spec/NN-<slug>`) off the updated default branch—never commit a draft spec directly to `main`/`master`.
 4. Write the spec with `Status: Draft (Pending Approval)` covering all 6 preview-first Core Skeleton sections:
@@ -60,8 +47,8 @@ Drives a disciplined, language-agnostic Spec-Driven Development loop where **the
    4. Contract & Blueprint (narrow-pane 3–4 column tables, one symbol per row, separate Inputs/Outputs, compact resource/component cards + external payload examples only)
    5. Invariants & Failure Modes (1-line invariants + compact 3-column failure table)
    6. Acceptance & Verification (`TC-001`, `TC-002`, ... in a crisp 3-column table mapped to `REQ-*`)
-5. Verify no application code blocks or code-level leaks (HCL locals/expressions, shell one-liners, vendor internals, temporary migration shims, generic acronym glossaries) crept into the spec, confirm **at most 1** Mermaid diagram, verify no table exceeds 4 columns or slash-crams multiple symbols into one row, and validate the Mermaid block with `mermaid-diagrams/scripts/validate_mermaid.py --strict-warnings` if installed.
-6. Commit the draft spec on the spec branch, push (`git push -u origin <branch>`), and automatically open (or update) a GitHub PR (`gh pr create` / `gh pr edit`) with a concise summary of the spec's scope, key decisions, and `REQ-*`/`TC-*` count so the user can review the rendered Markdown and Mermaid diagram natively on GitHub. Post the PR URL and a brief 3–5 line handoff in chat (never auto-merge).
+5. Run `python3 scripts/check_spec.py <spec>` (length, TC counts, footprint, code fences, table width, diagram cap, backward-only refs) and fix every error, then `mermaid-diagrams/scripts/validate_mermaid.py --strict-warnings` on the diagram. Also eyeball code-level leaks the linter can't judge (see template rule 4).
+6. Commit the draft spec on the spec branch, push (`git push -u origin <branch>`), and automatically open (or update) a GitHub PR as your own bot (`gh-bot <key> pr create` / `gh-bot <key> pr edit`; see the `github-bot-identity` skill) with a concise summary of the spec's scope, key decisions, and `REQ-*`/`TC-*` count so the user can review the rendered Markdown and Mermaid diagram natively on GitHub. Post the PR URL and a brief 3–5 line handoff in chat (never auto-merge).
 7. Once the user approves, update `Status` to `Approved`, push the update to the spec PR (or start the implementation branch if merged), and hand off implementation to the user—or to `spec-driven-implementation` if the user wants the agent to implement it.
 
 ### Phase 4: Strict Staff Engineer Diff Review

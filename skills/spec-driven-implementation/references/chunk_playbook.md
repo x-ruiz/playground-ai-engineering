@@ -8,6 +8,7 @@ Target small, self-contained chunks digestible in **5–10 minutes**:
 - **Size:** ~50–250 changed lines (hard ceiling ~400), usually `<= 6` files, **one concept** per chunk.
 - **Health:** Builds, lints, and passes tests standalone; ships tests with the code they prove.
 - **Slicing order:** (1) Contracts & domain types -> (2) Core behavior & invariants -> (3) Failure modes & negative `TC-*` -> (4) Integration, wiring, and docs/changelog. Use vertical slices for independent features, layered slices for shared contracts. Focused fixes may cleanly fit in **1 chunk**.
+- **Multi-PR rule:** If the plan totals over ~800 changed lines or 15 files (e.g. ~1,200 lines across 5 chunks), group chunks into 2+ PRs, each independently green and under budget, and open them in dependency order.
 - **Avoid:** Mega-chunks, separate "tests-only" chunks, or mixing mechanical renames with behavior changes.
 
 ---
@@ -133,5 +134,37 @@ Reply in chat with **only** 3–5 lines:
 PR ready for review: <PR URL> (`<branch>` -> `<base>`, not auto-merged)
 - **Verification:** build PASS · lint PASS · tests PASS (<n> passed)
 - **Docs/Spec:** <1-line note on spec status/update, diagrams, README changelog>
+- **PR Watch:** Listening for reviews via `gh event listen` (timeout `30m`; stops on merge/close) · macOS alert sent & PR opened in browser
 - **Open / Deferred:** <None, or 1–2 concise bullets requiring your call>
 ```
+
+---
+
+## 7. PR Review Watch & Notification
+
+After opening or updating the PR, start the watcher **first** (it only delivers events after it attaches), then notify. Use the bundled script (`./scripts/pr_watch.sh`, relative to the skill directory):
+
+```bash
+pr_watch.sh listen https://github.com/<owner>/<repo>/pull/<number>   # background task, 30m timeout
+pr_watch.sh notify https://github.com/<owner>/<repo>/pull/<number> ready   # or: fixed | replied
+```
+
+- **Execution:** Run `listen` as a background task (it needs network/config outside the sandbox). Do not poll; end the turn after the handoff and wait for the wakeup. If comments may already exist, inspect the PR once after launching.
+- **Notify kinds:** `ready` (PR opened/updated), `fixed` (review fixes pushed, re-arm first), `replied` (answered, awaiting your decision). Best-effort; skipped off macOS.
+- **On wakeup (exit `0`):** parse the CloudEvent line (`type`, `data.api_url`):
+  1. `...state.changed.v1`: `gh pr view <n> --json state,mergedAt`. If `MERGED`/`CLOSED`, stop and post a 1-line confirmation; otherwise re-arm.
+  2. `...review.submitted.v1`: fetch the review and its inline comments:
+     ```bash
+     gh api repos/<owner>/<repo>/pulls/<number>/reviews/<review_id>
+     gh api repos/<owner>/<repo>/pulls/<number>/reviews/<review_id>/comments
+     ```
+     - **Anchor check (mandatory):** for each inline comment read `path`, `line`/`original_line`, `start_line`, `diff_hunk` and the surrounding file lines. Ground the answer in the exact commented symbol, and say on that thread if the comment seems to refer to a different resource or line.
+     - **PR-first replies (automatic, no permission prompt):** reply to **every** inline thread and post `review.body` feedback on the timeline; never reply only in chat:
+       ```bash
+       gh-bot <key> api repos/<owner>/<repo>/pulls/<number>/comments/<comment_id>/replies -f body="<concise reply; cite commit SHA if fixed>"
+       gh-bot <key> pr comment <number> --body "<concise response to review feedback>"
+       ```
+     - **Clear in-scope fix:** apply, verify, commit, push, update the PR description if scope changed, reply on each thread, re-arm `listen`, `notify … fixed`.
+     - **Question, spec drift, Non-Goal conflict or design trade-off:** do not silently alter the spec; post the full answer or options on the PR, re-arm, `notify … replied`.
+     - **Chat budget:** one status line only (e.g. `PR #<n>: addressed <k> comment(s) (<sha>), replied on GitHub, watch re-armed.`).
+- **On timeout (exit `8`) or preview unavailable:** report briefly and offer to re-arm or fall back to `/schedule` polling (which also covers plain top-level PR comments).
