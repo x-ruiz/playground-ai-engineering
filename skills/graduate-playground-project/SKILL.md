@@ -1,17 +1,7 @@
 ---
 name: graduate-playground-project
 description: >-
-  Graduate a self-contained project directory from a playground or incubator monorepo
-  (e.g., `playground-cloud-engineering`, `playground-ai-engineering`,
-  `playground-data-engineering`) into its own standalone Git repository with preserved
-  history (`git subtree split`) or fresh init, decoupled paths and CI/CD workflows,
-  tailored `.gitignore`, polished standalone `README.md`, migration of relevant specs
-  (moved into the new repo and renumbered, with the playground's remaining specs
-  re-sequenced), optional `LICENSE`, local
-  build/test verification, optional GitHub creation via `gh`, automatic GitHub profile
-  homepage (`<owner>/<owner>` README) update, and explicitly gated playground cleanup.
-  Use whenever the user asks to graduate, promote, extract, split out, or mature a
-  playground directory into a standalone repository.
+  Graduate a playground monorepo subdirectory into its own standalone repo: coupling and secret audit, history-preserving split, CI/path decoupling, README, verification, optional `gh repo create`, gated cleanup.
 ---
 
 # Graduate Playground Project

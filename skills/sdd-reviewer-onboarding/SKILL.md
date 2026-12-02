@@ -1,11 +1,7 @@
 ---
 name: sdd-reviewer-onboarding
 description: >-
-  Onboard a GitHub repository to the SDD PR Reviewer by running `sdd-pr-review onboard`
-  (Spec 02): plan first, show the plan, then apply on the user's confirmation. Creates the
-  `sdd-review` label, sets interim reviewer secrets, and opens one PR with the caller workflow
-  (plus a `specs/` template when the repo has no numbered specs). Use when the user asks to
-  onboard, enable, or set up the SDD reviewer on a repository.
+  Onboard a GitHub repo to the SDD PR Reviewer via `sdd-pr-review onboard`: plan, show it, apply on confirmation (label, secrets, caller-workflow PR, `specs/` template).
 ---
 
 # SDD Reviewer Onboarding
