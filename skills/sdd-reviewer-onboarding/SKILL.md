@@ -31,6 +31,7 @@ Never reimplement its steps by hand.
 
 ## Rules
 
+- The reviewer applies to graduated repositories only; `onboard` refuses `playground-*` repos (exit `2`). Graduate the project first.
 - One repository per run. Never loop over repos without the user listing them.
 - Never print, echo, or paste secret values.
 - Exit code `2` means preflight or a step failed; relay the `completed` / `remaining` line and

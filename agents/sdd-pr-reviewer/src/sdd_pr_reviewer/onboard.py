@@ -25,6 +25,7 @@ SECRET_NAMES: tuple[str, ...] = (
 )
 REVIEWER_BOT_KEY = "sdd-reviewer"
 _SPEC_NAME_RE = re.compile(r"^[0-9]{2}_.+\.md$")
+PLAYGROUND_PREFIX = "playground-"
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _TEMPLATES = Path(__file__).parent / "templates"
 _LABEL_COLOR = "5319e7"
@@ -111,6 +112,11 @@ class Onboarder:
     ) -> None:
         if not _REPO_RE.match(options.repo):
             raise OnboardError(f"--repo must be 'owner/name', got {options.repo!r}.")
+        if options.repo.split("/", 1)[1].lower().startswith(PLAYGROUND_PREFIX):
+            raise OnboardError(
+                f"{options.repo} is a playground repository: the SDD reviewer applies to graduated "
+                "repositories only. Graduate the project into its own repository first."
+            )
         self.o = options
         self._run = runner
         self._env = os.environ if env is None else env
