@@ -2,7 +2,7 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Status** | `Draft (Pending Approval)` |
+| **Status** | `Implemented` |
 | **Owner** | Xavier Ruiz |
 | **Component** | `agents/sdd-pr-reviewer` (`evaluator` · `review` rendering) · Python `>=3.11` |
 | **Archetype / Tier** | Software Library Contract · Mini-Spec (`6 TCs`) |

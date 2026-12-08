@@ -200,6 +200,9 @@ def render_review_body(
     skip = set(inlined) | set(result.carried_forward)
     body_findings = [f for f in sort_findings(result.findings) if f not in skip]
 
+    if result.rationale:
+        lines.extend(["### Rationale", "", result.rationale, ""])
+
     lines.extend(["### Findings", ""])
     if body_findings:
         lines.extend([*_findings_table(body_findings), ""])

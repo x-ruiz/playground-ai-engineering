@@ -130,6 +130,7 @@ Add the `sdd-review` label to an open PR. Within a minute or two the **SDD Staff
 | Situation | What Happens |
 | :--- | :--- |
 | No `Critical`/`High` findings | `APPROVE` review; `Minor`/`Nit` findings listed |
+| Any LLM-backed review | A short **Rationale** (up to 600 characters) says which specs and `REQ-*`/`TC-*` were compared and why the verdict follows |
 | Any `Critical` or `High` finding | `REQUEST_CHANGES` review |
 | Finding on a changed line | Posted as an inline comment on that line; everything else goes in the review body |
 | Same commit reviewed again | Skipped (0 tokens). Comment `/review` to force a full re-review |
@@ -175,6 +176,7 @@ uv build
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
+| `2026-12-07` | **Review rationale (Spec 04)** | Every LLM-backed review now carries a short model-written rationale before the findings, from the same single Gemini call; blank is omitted and long text is truncated. |
 | `2026-11-28` | **Repository onboarding command (Spec 02)** | Added `sdd-pr-review onboard` (plan-first, idempotent, single repo: label, interim secrets, caller-workflow PR, `specs/` template) and the `sdd-reviewer-onboarding` skill; retired `scripts/sync_secrets.sh` and the manual setup steps. |
 | `2026-11-28` | **Advisory PR reviews via the reviewer GitHub App** | Replaced the sticky comment and exit-code gate with one native PR review per commit (`APPROVE`/`REQUEST_CHANGES`, inline comments, `COMMENT` fallback), incremental delta re-reviews with carried-forward findings, `--force`, the optional App installation token in the reusable workflow, the `sdd-reviewer` App preset, and `scripts/sync_secrets.sh`. Removed `override-high`. |
 | `2026-11-28` | **Initial SDD PR Reviewer implementation** | Implemented `Spec 01` core engine, shallow spec gate, deterministic pre-checks, composable stack rubrics, single-shot Gemini evaluator, sticky PR comment client, CLI, thin ADK agent, and reusable GitHub Actions workflow. |
