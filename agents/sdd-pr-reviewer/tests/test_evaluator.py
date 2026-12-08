@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from sdd_pr_reviewer.evaluator import GeminiSingleShotEvaluator
+from sdd_pr_reviewer.evaluator import _SYSTEM_INSTRUCTION, GeminiSingleShotEvaluator
 from sdd_pr_reviewer.models import (
     ConfigurationError,
     EvaluatorError,
@@ -125,3 +125,10 @@ def test_api_error_redacts_gemini_api_key(monkeypatch: pytest.MonkeyPatch) -> No
         )
     assert secret not in str(exc_info.value)
     assert "[REDACTED]" in str(exc_info.value)
+
+
+def test_tc002_system_instruction_asks_for_short_grounded_rationale() -> None:
+    """TC-002 (REQ-02): The evaluator is told to return a short rationale naming specs and IDs."""
+    assert "rationale" in _SYSTEM_INSTRUCTION
+    assert "REQ-*/TC-*" in _SYSTEM_INSTRUCTION
+    assert "exceptions-only" in _SYSTEM_INSTRUCTION

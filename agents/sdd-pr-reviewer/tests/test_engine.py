@@ -116,6 +116,7 @@ def test_tc002_missing_specs_dir_blocks_at_zero_llm_tokens(tmp_path: Path) -> No
     assert result.findings[0].severity == Severity.CRITICAL
     assert "specs" in result.review_body
     assert REVIEW_STATE_MARKER_PREFIX in result.review_body
+    assert "### Rationale" not in result.review_body  # TC-004 (REQ-03): zero-token reviews have none
 
 
 def test_tc003_empty_or_non_matching_specs_dir_blocks_at_zero_llm_tokens(tmp_path: Path) -> None:
@@ -274,3 +275,37 @@ def test_incremental_review_with_empty_delta_skips_llm_and_carries_everything() 
     assert result.token_usage.llm_calls == 0
     assert result.carried_forward == prior
     assert result.review_id is None
+
+
+def test_tc001_tc003_rationale_reaches_result_and_precedes_findings() -> None:
+    """TC-001/TC-003 (REQ-01, REQ-03): The rationale lands in the result and the body before Findings."""
+    submit = _RecordingSubmit()
+    payload = EvaluatorPayload(verdict=Verdict.APPROVE, rationale="Compared the diff to REQ-01 and TC-001; both hold.")
+
+    result = review_pull_request_context(
+        ReviewRequest(),
+        pr_context=_pr(),
+        spec_discovery=_SPECS,
+        evaluator=_CountingEvaluator(payload),
+        submit_fn=submit,
+    )
+
+    body = submit.attempts[0].body
+    assert result.rationale == "Compared the diff to REQ-01 and TC-001; both hold."
+    assert "### Rationale" in body
+    assert body.index("### Rationale") < body.index("### Findings")
+
+
+def test_tc005_blank_rationale_omits_section_and_still_posts() -> None:
+    """TC-005 (REQ-04): A blank rationale hides the section; the review is still submitted."""
+    submit = _RecordingSubmit()
+    result = review_pull_request_context(
+        ReviewRequest(),
+        pr_context=_pr(),
+        spec_discovery=_SPECS,
+        evaluator=_CountingEvaluator(EvaluatorPayload(verdict=Verdict.APPROVE, rationale="   ")),
+        submit_fn=submit,
+    )
+
+    assert result.review_id == 77
+    assert "### Rationale" not in submit.attempts[0].body
