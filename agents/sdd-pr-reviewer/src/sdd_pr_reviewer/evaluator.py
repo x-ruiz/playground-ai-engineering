@@ -27,8 +27,10 @@ _SYSTEM_INSTRUCTION = (
     "pull request review. Compare the PR diff against the governing SDD specification(s) and active "
     "rubric profiles. Report EXCEPTIONS ONLY—never pad output with praise or passing items. "
     "Every finding must cite an exact file location, spec_ref (REQ-*, TC-*, §N, or Invariant), "
-    "concise issue description, and expected contract behavior. Return valid JSON matching the "
-    "provided schema."
+    "concise issue description, and expected contract behavior. Also return a `rationale`: at most "
+    "4 plain sentences naming the specs and REQ-*/TC-* IDs you compared against the diff and why the "
+    "verdict follows; this never relaxes the exceptions-only rule for findings. Return valid JSON "
+    "matching the provided schema."
 )
 
 
