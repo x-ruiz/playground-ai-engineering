@@ -10,4 +10,5 @@ Specs are decision records: once `Implemented` they are frozen. A later change i
 | :--- | :--- | :--- | :--- | :--- |
 | [01](./01_sdd_pr_reviewer.md) | SDD PR Reviewer (ADK Agent + Single-Shot GitHub CI Gate) | `Implemented` | — | — |
 | [02](./02_repo_onboarding.md) | SDD Reviewer Repository Onboarding (CLI + Thin Skill) | `Implemented` | 01 | — |
+| [04](./04_review_rationale.md) | SDD Reviewer Review Rationale | `Draft (Pending Approval)` | 01 | 01 §3 |
 <!-- spec-index:end -->
