@@ -12,9 +12,9 @@ Context: `x-ruiz/README.md` (imported by the workspace `CLAUDE.md`) defines the 
 From the request, infer what you can. Use `AskUserQuestion` (max 4 questions per call, recommended option first) for the rest. Skip any question the request already answers.
 
 1. **Stage / placement** (most important):
-   - Default recommendation: incubate in the matching `playground-*` monorepo (`playground-data-engineering`, `playground-cloud-engineering`, `playground-ai-engineering`) as a self-contained subproject with no cross-project imports, so it can graduate later.
+   - Default recommendation: incubate in the matching `playground-*` monorepo (`playground-data-engineering`, `playground-cloud-engineering`, `playground-software-engineering`, `playground-ai-engineering`) as a self-contained subproject with no cross-project imports, so it can graduate later.
    - Standalone from day one only if it has a defined problem, design, and scope: `project-*` (end-to-end build), `platform-*` (shared infra others deploy onto), `foundation-*` (org-level base, one per cloud), `sdk-*` (versioned library), `agent-*` (ADK agent), `tutorial-*` (single-concept exercise).
-2. **Discipline**, if going into a playground: data, cloud, or AI engineering.
+2. **Discipline**, if going into a playground: data, cloud, software, or AI engineering.
 3. **Name**: propose a kebab-case name with the right prefix; let the user confirm or change.
 4. **Stack**: language and key tools (default to those in the README for that area, e.g. Java/Maven, Python/uv, OpenTofu/Terragrunt, Google ADK).
 5. **Remote**: create a GitHub repo under `x-ruiz` (private or public) or local only? Standalone repos only.
