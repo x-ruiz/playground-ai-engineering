@@ -37,4 +37,6 @@ State in 3-4 lines: location (full path), name, stack, remote, process. Wait for
 
 ## 4. Keep the map current
 
-If a standalone repo or graduation changes the picture, offer (don't silently do) an update to the matching table in `x-ruiz/README.md`, on a branch in that repo.
+When a new repo, playground, or graduation changes the picture, update both in the same pass, each on a branch/PR as appropriate:
+- the matching table in `x-ruiz/README.md` (repo: `x-ruiz`);
+- the hand-written summary in the workspace `CLAUDE.md` (prefix table, flow, playground list). It is outside any git repo, so edit it directly.
