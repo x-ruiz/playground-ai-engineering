@@ -61,7 +61,7 @@ uv run adk web src
 
 ## Setup: Onboard a Repository
 
-Onboarding is one App (created once) plus one `onboard` command per repository. Nothing needs to be installed in the consuming repository, and no GitHub organization is required.
+The reviewer applies to **graduated, single-project repositories only**: `onboard` refuses any repository named `playground-*` (graduate the project into its own repo first; [Spec 03](./specs/03_graduated_repos_only.md)). Onboarding is one App (created once) plus one `onboard` command per repository. Nothing needs to be installed in the consuming repository, and no GitHub organization is required.
 
 ### Prerequisites
 
@@ -176,6 +176,7 @@ uv build
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
+| `2026-12-07` | **Graduated repositories only (Spec 03)** | `sdd-pr-review onboard` now refuses `playground-*` repositories before any GitHub call (exit `2`); no override. |
 | `2026-12-07` | **Review rationale (Spec 04)** | Every LLM-backed review now carries a short model-written rationale before the findings, from the same single Gemini call; blank is omitted and long text is truncated. |
 | `2026-11-28` | **Repository onboarding command (Spec 02)** | Added `sdd-pr-review onboard` (plan-first, idempotent, single repo: label, interim secrets, caller-workflow PR, `specs/` template) and the `sdd-reviewer-onboarding` skill; retired `scripts/sync_secrets.sh` and the manual setup steps. |
 | `2026-11-28` | **Advisory PR reviews via the reviewer GitHub App** | Replaced the sticky comment and exit-code gate with one native PR review per commit (`APPROVE`/`REQUEST_CHANGES`, inline comments, `COMMENT` fallback), incremental delta re-reviews with carried-forward findings, `--force`, the optional App installation token in the reusable workflow, the `sdd-reviewer` App preset, and `scripts/sync_secrets.sh`. Removed `override-high`. |

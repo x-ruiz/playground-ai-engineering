@@ -2,7 +2,7 @@
 
 | Field | Value |
 | :--- | :--- |
-| **Status** | `Draft (Pending Approval)` |
+| **Status** | `Implemented` |
 | **Owner** | Xavier Ruiz |
 | **Component** | `agents/sdd-pr-reviewer` (`sdd-pr-review onboard`) · `skills/sdd-reviewer-onboarding` · Python `>=3.11` |
 | **Archetype / Tier** | CLI Tool · Mini-Spec (`5 TCs`) |
