@@ -95,6 +95,7 @@ python3 skills/install_skills.py --check
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
+| `2026-12-16` | **`gre-study-guide`: efficiency review** | Reads shown work for faster methods ranked by seconds saved against the GRE per-question time budget; adds a `faster_methods` sheet block. |
 | `2026-12-16` | **Add `gre-study-guide` skill** | `skills/gre-study-guide`: root-cause taxonomy for missed GRE questions, learner lessons kept verbatim, and a rebuilt one-page test-day sheet; vendored into gre-study-tool (Spec 18). |
 | `2026-12-16` | **Add `new-project` skill** | `skills/new-project`: triggers on "create a project to do …", asks placement questions (playground vs `project-*`/`platform-*`/`foundation-*`/`sdk-*`/`agent-*`/`tutorial-*`, discipline, kebab-case name, stack, remote, SDD) before creating anything. |
 | `2026-12-01` | **Add `github-issues` skill** | Implemented `skills/github-issues` Spec 01: `issues.py` (`find-dupes`, `create`, `pickup`, `link-spec`; stdlib, bot-only writes, 12 unit tests), `SKILL.md`, issue-brief hooks in `spec-driven-development`, and `Closes #N` in `spec-driven-implementation`. |
