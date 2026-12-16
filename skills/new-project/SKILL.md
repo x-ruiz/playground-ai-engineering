@@ -18,7 +18,10 @@ From the request, infer what you can. Use `AskUserQuestion` (max 4 questions per
 3. **Name**: propose a kebab-case name with the right prefix; let the user confirm or change.
 4. **Stack**: language and key tools (default to those in the README for that area, e.g. Java/Maven, Python/uv, OpenTofu/Terragrunt, Google ADK).
 5. **Remote**: create a GitHub repo under `x-ruiz` (private or public) or local only? Standalone repos only.
-Process is not a question: every new project follows SDD (`specs/NN_*.md`). Create `specs/`, then draft the first spec with `spec-driven-development` (propose a split if the request is large) before any application code; implement approved specs with `spec-driven-implementation`.
+
+Overview is not a question either: every new project gets an `OVERVIEW.md` (project root, or the repo root if standalone) before its first spec. It is a high-level picture that does not replace specs. Sections: Purpose, Who It Is For, Goals, Deliverables, How It Fits Together, Feature Areas and Spec Roadmap (spec number, feature, status), Constraints and Non-Goals, Tech Direction, Risks and Open Questions. Keep it public-safe (no personal details in public repos) and link it from the project `README.md`. Update the roadmap table as specs land.
+
+Process is not a question: every new project follows SDD (`specs/NN_*.md`). Create `specs/`, then write the overview and draft the first spec with `spec-driven-development` (propose a split if the request is large) before any application code; implement approved specs with `spec-driven-implementation`.
 
 ## 2. Confirm the plan
 
