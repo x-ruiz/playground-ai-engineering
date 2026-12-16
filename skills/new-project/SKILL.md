@@ -18,7 +18,7 @@ From the request, infer what you can. Use `AskUserQuestion` (max 4 questions per
 3. **Name**: propose a kebab-case name with the right prefix; let the user confirm or change.
 4. **Stack**: language and key tools (default to those in the README for that area, e.g. Java/Maven, Python/uv, OpenTofu/Terragrunt, Google ADK).
 5. **Remote**: create a GitHub repo under `x-ruiz` (private or public) or local only? Standalone repos only.
-6. **Process**: does it follow SDD (`specs/NN_*.md`)? If yes, draft with `spec-driven-development` before any code.
+Process is not a question: every new project follows SDD (`specs/NN_*.md`). Create `specs/`, then draft the first spec with `spec-driven-development` (propose a split if the request is large) before any application code; implement approved specs with `spec-driven-implementation`.
 
 ## 2. Confirm the plan
 
