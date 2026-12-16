@@ -30,6 +30,8 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 │   │   ├── SKILL.md
 │   │   ├── references/
 │   │   └── scripts/validate_mermaid.py
+│   ├── gre-study-guide/                       # Root-cause analysis of missed GRE questions + test-day reference sheet
+│   │   └── SKILL.md
 │   ├── new-project/                           # Ask placement questions, then create a project in the x-ruiz multi-repo setup
 │   │   └── SKILL.md
 │   ├── sdd-reviewer-onboarding/               # Thin skill: run `sdd-pr-review onboard` plan -> confirm -> apply
@@ -55,6 +57,7 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 | **Skill** | [graduate-playground-project](./skills/graduate-playground-project/SKILL.md) | [graduation_checklist.md](./skills/graduate-playground-project/references/graduation_checklist.md) | End-to-end runbook for graduating a playground monorepo directory into a standalone repository: coupling/secret audit, `git subtree split` (or fresh init), CI/path decoupling, standalone `README.md` & `.gitignore`, local verification, optional `gh repo create`, and gated playground cleanup. |
 | **Skill** | [github-bot-identity](./skills/github-bot-identity/SKILL.md) | [gh-bot](./skills/github-bot-identity/scripts/gh-bot) | Per-agent GitHub App bot identities (`x-ruiz-claude[bot]`, `x-ruiz-agy[bot]`, CI reviewer `x-ruiz-sdd-reviewer[bot]`, CI promotion `x-ruiz-promotion[bot]`): one-click manifest-flow App creation with a required permission preset (`ai-agent`, minimal `sdd-reviewer`, or CI `promotion`), plus a stdlib `gh-bot` wrapper that mints short-lived installation tokens so agents open PRs and comment as themselves. Setup: [skill README](./skills/github-bot-identity/README.md). |
 | **Skill** | [mermaid-diagrams](./skills/mermaid-diagrams/SKILL.md) | [theme_system.md](./skills/mermaid-diagrams/references/theme_system.md) | Generates high-contrast, dark-mode Mermaid diagrams in an Obsidian Violet (purple, black, graphite grey) theme tailored for Senior–Staff engineering specs, RFCs, READMEs, and Obsidian notes, backed by a deterministic stdlib validator. |
+| **Skill** | [gre-study-guide](./skills/gre-study-guide/SKILL.md) | [gre-study-tool Spec 18](https://github.com/x-ruiz/playground-software-engineering/blob/main/gre-study-tool/specs/18_study_guide.md) | Turns graded GRE questions and the learner's lessons into deep-cause entries and a one-page test-day sheet; the GRE tool coach tab loads it. |
 | **Skill** | [new-project](./skills/new-project/SKILL.md) | [x-ruiz README](https://github.com/x-ruiz/x-ruiz#how-my-repos-are-organized) | For "create a project to do x" requests: asks stage/prefix, discipline, name, stack, remote and SDD questions, then creates the project inside the right playground or as a standalone repo, following the multi-repo setup. |
 | **Skill** | [sdd-reviewer-onboarding](./skills/sdd-reviewer-onboarding/SKILL.md) | [02_repo_onboarding.md](./agents/sdd-pr-reviewer/specs/02_repo_onboarding.md) | Thin agent wrapper around `sdd-pr-review onboard`: prints the plan, confirms with the user, then applies (label, interim secrets, caller-workflow PR, `specs/` template) for one repository. |
 | **Skill** | [spec-driven-development](./skills/spec-driven-development/SKILL.md) | [01_spec_scoping_and_decoupling.md](./skills/spec-driven-development/specs/01_spec_scoping_and_decoupling.md) | Language-agnostic Spec-Driven Development coach: read-only repo survey, 1–2 round interview, implementation-free spec in `specs/`, and strict Staff Engineer `git diff` review. |
@@ -92,6 +95,7 @@ python3 skills/install_skills.py --check
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
+| `2026-12-16` | **Add `gre-study-guide` skill** | `skills/gre-study-guide`: root-cause taxonomy for missed GRE questions, learner lessons kept verbatim, and a rebuilt one-page test-day sheet; vendored into gre-study-tool (Spec 18). |
 | `2026-12-16` | **Add `new-project` skill** | `skills/new-project`: triggers on "create a project to do …", asks placement questions (playground vs `project-*`/`platform-*`/`foundation-*`/`sdk-*`/`agent-*`/`tutorial-*`, discipline, kebab-case name, stack, remote, SDD) before creating anything. |
 | `2026-12-01` | **Add `github-issues` skill** | Implemented `skills/github-issues` Spec 01: `issues.py` (`find-dupes`, `create`, `pickup`, `link-spec`; stdlib, bot-only writes, 12 unit tests), `SKILL.md`, issue-brief hooks in `spec-driven-development`, and `Closes #N` in `spec-driven-implementation`. |
 | `2026-12-01` | **SDD spec scoping & decoupling rules** | Implemented `skills/spec-driven-development` Spec 01: template rule 5 (one feature per spec, `Footprint (est.)`, `Supersedes`/`Tracking Issue` rows, frozen `Implemented` specs, backward-only references), rubric spec-hygiene check, SKILL pointer, and the multi-PR rule in the chunk playbook. `check_spec.py` landed earlier. |
