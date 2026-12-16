@@ -40,7 +40,7 @@ Add new patterns when none fit. Group by the same cause across topics: one patte
 
 ## 3. Learner lessons
 
-The learner's own written lessons are authoritative. Keep their wording where possible, attach each to a pattern or topic, and never contradict them. If an analysis disagrees with a lesson, add the disagreement as a note instead of rewriting the lesson.
+The learner's own written lessons are authoritative. Keep their wording where possible, attach each to a pattern or topic, and never contradict them. Lessons written inside the uploaded documents (margin notes, "lesson learned" lines) count the same: return them verbatim in `lessons_found`, never paraphrased and never inferred from the questions. If an analysis disagrees with a lesson, add the disagreement as a note instead of rewriting the lesson.
 
 ## 4. Reference sheet
 
