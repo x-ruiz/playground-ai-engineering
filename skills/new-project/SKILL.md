@@ -1,0 +1,35 @@
+---
+name: new-project
+description: Use when the user asks to create, start, scaffold, or build a new project, app, library, agent, or platform (e.g. "create a project to do x, y, z"). Asks the placement questions needed to fit the x-ruiz multi-repo setup before creating anything.
+---
+
+# New project in the x-ruiz repo setup
+
+Context: `x-ruiz/README.md` (imported by the workspace `CLAUDE.md`) defines the setup. Re-read it if not in context. Nothing is created until the questions below are settled.
+
+## 1. Infer, then ask only what's unclear
+
+From the request, infer what you can. Use `AskUserQuestion` (max 4 questions per call, recommended option first) for the rest. Skip any question the request already answers.
+
+1. **Stage / placement** (most important):
+   - Default recommendation: incubate in the matching `playground-*` monorepo (`playground-data-engineering`, `playground-cloud-engineering`, `playground-ai-engineering`) as a self-contained subproject with no cross-project imports, so it can graduate later.
+   - Standalone from day one only if it has a defined problem, design, and scope: `project-*` (end-to-end build), `platform-*` (shared infra others deploy onto), `foundation-*` (org-level base, one per cloud), `sdk-*` (versioned library), `agent-*` (ADK agent), `tutorial-*` (single-concept exercise).
+2. **Discipline**, if going into a playground: data, cloud, or AI engineering.
+3. **Name**: propose a kebab-case name with the right prefix; let the user confirm or change.
+4. **Stack**: language and key tools (default to those in the README for that area, e.g. Java/Maven, Python/uv, OpenTofu/Terragrunt, Google ADK).
+5. **Remote**: create a GitHub repo under `x-ruiz` (private or public) or local only? Standalone repos only.
+6. **Process**: does it follow SDD (`specs/NN_*.md`)? If yes, draft with `spec-driven-development` before any code.
+
+## 2. Confirm the plan
+
+State in 3-4 lines: location (full path), name, stack, remote, process. Wait for a go-ahead if anything was assumed.
+
+## 3. Create
+
+- Playground subproject: create it inside the playground repo on a new branch (never commit to `main`); keep it self-contained with its own README and CI workflow so it can be split out.
+- Standalone repo: create the directory as a sibling under the workspace root, `git init`, branch before the first commit, add `README.md` (and `AGENTS.md` if agents will work in it). Create the GitHub repo only if the user chose a remote, via `gh-bot claude …` (skill: `github-bot-identity`).
+- Don't push, open PRs, or merge without being asked.
+
+## 4. Keep the map current
+
+If a standalone repo or graduation changes the picture, offer (don't silently do) an update to the matching table in `x-ruiz/README.md`, on a branch in that repo.
