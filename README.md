@@ -15,7 +15,9 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 │       ├── specs/01_sdd_pr_reviewer.md
 │       ├── src/sdd_pr_reviewer/
 │       └── tests/
+├── AGENTS.md                                  # Repo conventions + commands for coding agents
 ├── skills/
+│   ├── skill_budget.py                        # Per-skill size budget check (token proxy)
 │   ├── install_skills.py                      # Cross-platform symlink installer for all skills under skills/
 │   ├── github-bot-identity/                   # Per-agent GitHub App bots + `gh-bot` token wrapper
 │   │   ├── README.md                          # Setup guide (PATH, App creation, presets)
@@ -28,14 +30,19 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 │   │   ├── SKILL.md
 │   │   ├── references/
 │   │   └── scripts/validate_mermaid.py
+│   ├── new-project/                           # Ask placement questions, then create a project in the x-ruiz multi-repo setup
+│   │   └── SKILL.md
 │   ├── sdd-reviewer-onboarding/               # Thin skill: run `sdd-pr-review onboard` plan -> confirm -> apply
 │   │   └── SKILL.md
 │   ├── spec-driven-development/               # Language-agnostic SDD coach & Staff diff review
 │   │   ├── SKILL.md
-│   │   └── references/
+│   │   ├── references/
+│   │   ├── scripts/check_spec.py              # Deterministic spec linter + living index
+│   │   └── tests/
 │   └── spec-driven-implementation/            # Staff-style chunked implementation of Approved SDD specs
 │       ├── SKILL.md
-│       └── references/chunk_playbook.md
+│       ├── references/chunk_playbook.md
+│       └── scripts/pr_watch.sh                # `gh event listen` watcher + macOS notify
 └── README.md
 ```
 
@@ -44,11 +51,13 @@ Monorepo housing Google ADK agents under `agents/` and reusable Antigravity / AD
 | Type | Name | Docs | Description |
 | :--- | :--- | :--- | :--- |
 | **Agent** | [sdd-pr-reviewer](./agents/sdd-pr-reviewer/README.md) | [01_sdd_pr_reviewer.md](./agents/sdd-pr-reviewer/specs/01_sdd_pr_reviewer.md) | Dual-entrypoint SDD Staff PR Reviewer: zero-token missing-spec gate, deterministic pre-checks, composable stack profiles (`sdd-core`, `terraform-terragrunt`, `java`, `python`), single-shot Gemini Developer API evaluator, advisory native PR reviews (inline comments, one review per commit, incremental delta re-reviews) posted as the reviewer GitHub App bot, reusable GitHub Actions workflow, and thin Google ADK agent. |
+| **Skill** | [github-issues](./skills/github-issues/SKILL.md) | [01_github_issues.md](./skills/github-issues/specs/01_github_issues.md) | SDD-shaped GitHub issues created as the agent's bot after a duplicate check, plus an issue → spec brief pickup flow (`Refs #N` on the spec PR, `Closes #N` on the implementation PR). |
 | **Skill** | [graduate-playground-project](./skills/graduate-playground-project/SKILL.md) | [graduation_checklist.md](./skills/graduate-playground-project/references/graduation_checklist.md) | End-to-end runbook for graduating a playground monorepo directory into a standalone repository: coupling/secret audit, `git subtree split` (or fresh init), CI/path decoupling, standalone `README.md` & `.gitignore`, local verification, optional `gh repo create`, and gated playground cleanup. |
 | **Skill** | [github-bot-identity](./skills/github-bot-identity/SKILL.md) | [gh-bot](./skills/github-bot-identity/scripts/gh-bot) | Per-agent GitHub App bot identities (`x-ruiz-claude[bot]`, `x-ruiz-agy[bot]`, CI reviewer `x-ruiz-sdd-reviewer[bot]`, CI promotion `x-ruiz-promotion[bot]`): one-click manifest-flow App creation with a required permission preset (`ai-agent`, minimal `sdd-reviewer`, or CI `promotion`), plus a stdlib `gh-bot` wrapper that mints short-lived installation tokens so agents open PRs and comment as themselves. Setup: [skill README](./skills/github-bot-identity/README.md). |
 | **Skill** | [mermaid-diagrams](./skills/mermaid-diagrams/SKILL.md) | [theme_system.md](./skills/mermaid-diagrams/references/theme_system.md) | Generates high-contrast, dark-mode Mermaid diagrams in an Obsidian Violet (purple, black, graphite grey) theme tailored for Senior–Staff engineering specs, RFCs, READMEs, and Obsidian notes, backed by a deterministic stdlib validator. |
+| **Skill** | [new-project](./skills/new-project/SKILL.md) | [x-ruiz README](https://github.com/x-ruiz/x-ruiz#how-my-repos-are-organized) | For "create a project to do x" requests: asks stage/prefix, discipline, name, stack, remote and SDD questions, then creates the project inside the right playground or as a standalone repo, following the multi-repo setup. |
 | **Skill** | [sdd-reviewer-onboarding](./skills/sdd-reviewer-onboarding/SKILL.md) | [02_repo_onboarding.md](./agents/sdd-pr-reviewer/specs/02_repo_onboarding.md) | Thin agent wrapper around `sdd-pr-review onboard`: prints the plan, confirms with the user, then applies (label, interim secrets, caller-workflow PR, `specs/` template) for one repository. |
-| **Skill** | [spec-driven-development](./skills/spec-driven-development/SKILL.md) | [spec_template.md](./skills/spec-driven-development/references/spec_template.md) | Language-agnostic Spec-Driven Development coach: read-only repo survey, 1–2 round interview, implementation-free spec in `specs/`, and strict Staff Engineer `git diff` review. |
+| **Skill** | [spec-driven-development](./skills/spec-driven-development/SKILL.md) | [01_spec_scoping_and_decoupling.md](./skills/spec-driven-development/specs/01_spec_scoping_and_decoupling.md) | Language-agnostic Spec-Driven Development coach: read-only repo survey, 1–2 round interview, implementation-free spec in `specs/`, and strict Staff Engineer `git diff` review. |
 | **Skill** | [spec-driven-implementation](./skills/spec-driven-implementation/SKILL.md) | [chunk_playbook.md](./skills/spec-driven-implementation/references/chunk_playbook.md) | Staff-style development workflow for any repo containing SDD specs (`**/specs/*.md`): feature-branch setup, approved Chunk Plan, contract-altitude SDD spec update decisions, Obsidian Violet Mermaid maintenance, `README.md` feature & iteration changelog, independent rubric review, and automated PR creation for user review. |
 
 ### Using the SDD PR Reviewer in Another Repository
@@ -83,7 +92,17 @@ python3 skills/install_skills.py --check
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
-| `2026-11-29` | **Draft `sdd-pr-reviewer` Spec 03 (zero-secret callers)** | The reviewer workflow will fetch its 3 secrets from the Secret Management Platform (SMP Spec 01 in `x-ruiz/playground-information-security`) via GitHub OIDC, so caller repos hold no secrets; Spec 02's per-repo `secrets` step stays as the interim path until then. |
+| `2026-12-16` | **Add `new-project` skill** | `skills/new-project`: triggers on "create a project to do …", asks placement questions (playground vs `project-*`/`platform-*`/`foundation-*`/`sdk-*`/`agent-*`/`tutorial-*`, discipline, kebab-case name, stack, remote, SDD) before creating anything. |
+| `2026-12-01` | **Add `github-issues` skill** | Implemented `skills/github-issues` Spec 01: `issues.py` (`find-dupes`, `create`, `pickup`, `link-spec`; stdlib, bot-only writes, 12 unit tests), `SKILL.md`, issue-brief hooks in `spec-driven-development`, and `Closes #N` in `spec-driven-implementation`. |
+| `2026-12-01` | **SDD spec scoping & decoupling rules** | Implemented `skills/spec-driven-development` Spec 01: template rule 5 (one feature per spec, `Footprint (est.)`, `Supersedes`/`Tracking Issue` rows, frozen `Implemented` specs, backward-only references), rubric spec-hygiene check, SKILL pointer, and the multi-PR rule in the chunk playbook. `check_spec.py` landed earlier. |
+| `2026-12-01` | **Token discipline for SDD skills** | Added `AGENTS.md`, `check_spec.py` spec linter + index generator (with tests), `pr_watch.sh` watcher/notifier, `skill_budget.py` size check and `skills-ci.yml`. Trimmed `spec-driven-implementation` (11.7 KB → 5.4 KB) and `spec-driven-development`, shortened all skill descriptions, and moved duplicated rules to one place. |
+| `2026-11-29` | **Draft `sdd-pr-reviewer` Spec 05 (zero-secret callers)** | The reviewer workflow will fetch its 3 secrets from the Secret Management Platform (SMP Spec 01 in `x-ruiz/playground-information-security`) via GitHub OIDC, so caller repos hold no secrets; Spec 02's per-repo `secrets` step stays as the interim path until then. |
+| `2026-11-29` | **Graduation accepts the `foundation-*` prefix** | `graduate-playground-project` Guardrail 6 and checklist §4 regex now allow `foundation-` (org-level base, one per cloud, e.g. `foundation-google-cloud`), matching the profile repo convention. |
+| `2026-11-29` | **Org bootstrap renamed to `foundation-google-cloud`** | References updated from `x-ruiz/platform-gcp-org-bootstrap` to [`x-ruiz/foundation-google-cloud`](https://github.com/x-ruiz/foundation-google-cloud) (GCF, Google Cloud Foundation): a foundation that platforms build on. Names only; synced variable/secret names and live resources are unchanged. |
+| `2026-11-29` | **Graduation enforces kebab-case repo names** | `graduate-playground-project` gains Guardrail 6: target repos must match `^(playground|project|platform|sdk|agent|tutorial)-[a-z0-9]+(-[a-z0-9]+)*$` (snake_case source dirs are converted; non-conforming requests are refused with a conforming alternative), re-validated before `gh repo create` (checklist §4). Bootstrap references renamed to `platform-gcp-org-bootstrap`. |
+| `2026-11-29` | **Run the SDD reviewer CLI with `uv run --no-editable`** | On macOS the editable install's `.pth` file gets the hidden flag, and Python 3.12.14 skips hidden `.pth` files, so `sdd-pr-review` failed with `ModuleNotFoundError`. The `sdd-reviewer-onboarding` skill and the agent README now use `uv run --no-editable sdd-pr-review …` and explain why. |
+| `2026-11-29` | **SDD reviewer default model → `gemini-3.8-flash`** | `gemini-2.5-flash` was retired (`404 NOT_FOUND … no longer available to new users`), which failed every `sdd-review` run. Updated the default in `models.py`, the reusable workflow's `model` input, `.env.example`, the agent README, Spec 01's `--model` row, and the tests. Callers that use `@main` without a `model` input pick it up automatically. |
+| `2026-11-29` | **`ai-agent` preset: Actions write** | Agent bots can now dispatch workflows (`gh-bot <bot> workflow run …`, e.g. promotion workflows) instead of falling back to the user. `create_app.py` requests `actions: write` (still reads runs and logs); the preset table is updated. Existing Apps need the permission raised in their settings and then accepted on the installation. |
 | `2026-11-29` | **`promotion` preset for `github-bot-identity`** | Added a `promotion` preset to `create_app.py` (Metadata read · Contents write · Pull requests write) for the CI promotion bot `x-ruiz-promotion[bot]`. Workflows mint its token so Promotion PRs trigger CI, and `platform_gcp_org_bootstrap` syncs its credentials from `~/.config/gh-bot/promotion/`. Updated the skill docs and preset table. |
 | `2026-11-28` | **SDD reviewer onboarding command (Spec 02)** | Added `sdd-pr-review onboard` and the `sdd-reviewer-onboarding` skill; retired `sync_secrets.sh`. Also moved three changelog rows that had been inserted into the wrong tables. |
 | `2026-11-28` | **Document `github-bot-identity` setup** | Added the skill to the repository layout, refreshed its catalog entry (presets, reviewer bot), and added `skills/github-bot-identity/README.md` with the PATH, App creation, verification steps, and preset permission table. |

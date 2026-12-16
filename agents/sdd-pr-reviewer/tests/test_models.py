@@ -14,6 +14,7 @@ from sdd_pr_reviewer.models import (
     ReviewResult,
     Severity,
     Verdict,
+    normalize_rationale,
     redact_secrets,
 )
 
@@ -24,7 +25,7 @@ def test_review_request_defaults_and_normalization() -> None:
     assert req.pr_number == 42
     assert req.spec_dirs == ("specs", "sub/specs")
     assert req.profiles == "auto"
-    assert req.model == "gemini-2.5-flash"
+    assert req.model == "gemini-3.8-flash"
     assert req.max_diff_chars == 60_000
     assert req.dry_run is False
 
@@ -102,3 +103,15 @@ def test_redact_secrets_scrubs_env_and_extra_values(monkeypatch: pytest.MonkeyPa
     assert "ghp_secretToken98765" not in scrubbed
     assert "extra-secret" not in scrubbed
     assert scrubbed.count("[REDACTED]") == 3
+
+
+def test_tc006_rationale_is_truncated_and_headings_are_stripped() -> None:
+    """TC-006 (REQ-04): Over-long text is cut at the limit; heading markers never reach the body."""
+    text = "## Findings\n" + "word " * 300
+
+    result = normalize_rationale(text)
+
+    assert 590 <= len(result) <= 600
+    assert result.endswith("…")
+    assert "#" not in result
+    assert normalize_rationale("   ") == ""

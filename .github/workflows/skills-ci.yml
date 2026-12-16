@@ -1,0 +1,25 @@
+name: Skills CI
+
+on:
+  pull_request:
+    paths:
+      - "skills/**"
+      - ".github/workflows/skills-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  skills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Skill script tests
+        run: python3 -I -m unittest discover -s skills/spec-driven-development/tests
+      - name: Skill size budget
+        run: python3 -I skills/skill_budget.py
+      - name: Shell syntax
+        run: bash -n skills/spec-driven-implementation/scripts/pr_watch.sh

@@ -1,14 +1,7 @@
 ---
 name: mermaid-diagrams
 description: >-
-  Generate clean, high-contrast, Staff-engineer-grade Mermaid diagrams styled in an
-  Obsidian Violet (purple, black, and graphite grey) theme that renders reliably across
-  GitHub, Obsidian, VS Code, and Antigravity. Covers system topology (`flowchart`),
-  protocol/failure flows (`sequenceDiagram`), lifecycle state machines (`stateDiagram-v2`),
-  data schemas (`erDiagram`), and interface hierarchies (`classDiagram`), with a
-  deterministic Python validator. Use whenever the user asks to create, redesign, theme,
-  or review technical Mermaid diagrams for RFCs, design specs, READMEs, architecture docs,
-  or Obsidian engineering notes.
+  Create or review Staff-grade Mermaid diagrams in the Obsidian Violet dark theme (flowchart, sequence, state, ER, class) for specs, READMEs and Obsidian notes, with a deterministic validator.
 ---
 
 # Obsidian Violet Mermaid Diagrams (Senior–Staff Grade)

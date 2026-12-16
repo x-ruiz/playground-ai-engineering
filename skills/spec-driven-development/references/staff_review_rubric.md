@@ -16,6 +16,8 @@ Load this rubric during **Phase 4** when reviewing the user's implementation aga
 - Zero **Non-Goals** were implemented (flag scope creep explicitly).
 - Public package names, type names, method signatures, nullability, and error types match Section 4 of the spec.
 
+- **Spec Hygiene:** Spec edits only at contract altitude; an `Implemented` spec was not edited beyond its status row (changes arrive as a newer spec with `Supersedes`); `check_spec.py` is clean.
+
 ### 2. Invariants & Edge Cases
 - **Immutability:** Defensive copies on inputs and unmodifiable collections on outputs (`List.copyOf`, `Map.copyOf`, frozen dataclasses, `readonly`, etc.).
 - **Validation:** Boundary cases handled (`null`, empty, blank/whitespace-only, case-insensitive duplicates, invalid characters/separators, unknown config keys).

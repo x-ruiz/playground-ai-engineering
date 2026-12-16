@@ -1,4 +1,4 @@
-# Spec 03: Zero-Secret Callers via the Secret Management Platform
+# Spec 05: Zero-Secret Callers via the Secret Management Platform
 
 | Field | Value |
 | :--- | :--- |

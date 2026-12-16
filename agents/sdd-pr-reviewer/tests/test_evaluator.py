@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from sdd_pr_reviewer.evaluator import GeminiSingleShotEvaluator
+from sdd_pr_reviewer.evaluator import _SYSTEM_INSTRUCTION, GeminiSingleShotEvaluator
 from sdd_pr_reviewer.models import (
     ConfigurationError,
     EvaluatorError,
@@ -70,12 +70,12 @@ def test_tc007_single_shot_gemini_evaluation_parses_json_and_tracks_tokens(
         filtered_diff=FilteredDiff(diff_text="diff --git a/src/app.py b/src/app.py\n+pass\n"),
         rubrics={"sdd-core": "# Core Rubric"},
         precheck_findings=[],
-        model="gemini-2.5-flash",
+        model="gemini-3.8-flash",
     )
 
     assert seen_keys == ["AIzaFakeKeyForUnitTest"]
     assert len(fake_models.calls) == 1
-    assert fake_models.calls[0]["model"] == "gemini-2.5-flash"
+    assert fake_models.calls[0]["model"] == "gemini-3.8-flash"
     assert payload.verdict == Verdict.REQUEST_CHANGES
     assert len(payload.findings) == 1
     assert payload.findings[0].severity == Severity.HIGH
@@ -125,3 +125,10 @@ def test_api_error_redacts_gemini_api_key(monkeypatch: pytest.MonkeyPatch) -> No
         )
     assert secret not in str(exc_info.value)
     assert "[REDACTED]" in str(exc_info.value)
+
+
+def test_tc002_system_instruction_asks_for_short_grounded_rationale() -> None:
+    """TC-002 (REQ-02): The evaluator is told to return a short rationale naming specs and IDs."""
+    assert "rationale" in _SYSTEM_INSTRUCTION
+    assert "REQ-*/TC-*" in _SYSTEM_INSTRUCTION
+    assert "exceptions-only" in _SYSTEM_INSTRUCTION

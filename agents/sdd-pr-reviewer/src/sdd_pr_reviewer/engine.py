@@ -29,6 +29,7 @@ from sdd_pr_reviewer.models import (
     SpecDiscoveryResult,
     TokenUsage,
     Verdict,
+    normalize_rationale,
 )
 from sdd_pr_reviewer.prechecks import run_deterministic_prechecks
 from sdd_pr_reviewer.review import (
@@ -142,6 +143,7 @@ def review_pull_request_context(
 
     # 5. Single-shot Gemini evaluation (REQ-06); skipped when the delta has nothing reviewable
     llm_findings: list[Finding] = []
+    rationale = ""
     coverage_gaps: list[CoverageGap] = []
     token_usage = TokenUsage(llm_calls=0)
     if filtered_diff.diff_text.strip():
@@ -157,6 +159,7 @@ def review_pull_request_context(
         )
         llm_findings = list(eval_payload.findings)
         coverage_gaps = list(eval_payload.coverage_gaps)
+        rationale = normalize_rationale(eval_payload.rationale)
     else:
         carried = [*carried, *prior_touched]
 
@@ -172,6 +175,7 @@ def review_pull_request_context(
         coverage_gaps=coverage_gaps,
         findings=all_findings,
         llm_findings=llm_findings,
+        rationale=rationale,
         carried_forward=carried,
         diff_truncated=filtered_diff.truncated,
         excluded_files=list(filtered_diff.excluded_files),

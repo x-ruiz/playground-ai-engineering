@@ -25,21 +25,23 @@ export GITHUB_TOKEN="<github-token-with-pr-write-and-contents-read>"
 
 ### CLI Usage
 
+> Run the CLI with `uv run --no-editable`. `--no-editable` installs the package into `.venv` instead of linking it with a `.pth` file. Recent Python releases (e.g. 3.12.14) skip `.pth` files that macOS has flagged hidden, which breaks the default editable install with `ModuleNotFoundError: No module named 'sdd_pr_reviewer'`.
+
 ```bash
 # Dry-run review of a GitHub PR (prints the review body, inline comments, and verdict without submitting)
-uv run sdd-pr-review --repo owner/repo --pr 12 --dry-run
+uv run --no-editable sdd-pr-review --repo owner/repo --pr 12 --dry-run
 
 # Live review with explicit spec paths and stack profiles
-uv run sdd-pr-review \
+uv run --no-editable sdd-pr-review \
   --repo owner/repo \
   --pr 12 \
   --spec-dirs specs \
   --profiles auto \
-  --model gemini-2.5-flash \
+  --model gemini-3.8-flash \
   --max-diff-chars 60000
 
 # Fresh full review even if this commit was already reviewed
-uv run sdd-pr-review --repo owner/repo --pr 12 --force
+uv run --no-editable sdd-pr-review --repo owner/repo --pr 12 --force
 ```
 
 Set `SDD_REVIEWER_LOGIN` to the login whose earlier reviews count as review state (default `github-actions[bot]`; the workflow sets it to the App's `<slug>[bot]`).
@@ -59,7 +61,7 @@ uv run adk web src
 
 ## Setup: Onboard a Repository
 
-Onboarding is one App (created once) plus one `onboard` command per repository. Nothing needs to be installed in the consuming repository, and no GitHub organization is required.
+The reviewer applies to **graduated, single-project repositories only**: `onboard` refuses any repository named `playground-*` (graduate the project into its own repo first; [Spec 03](./specs/03_graduated_repos_only.md)). Onboarding is one App (created once) plus one `onboard` command per repository. Nothing needs to be installed in the consuming repository, and no GitHub organization is required.
 
 ### Prerequisites
 
@@ -86,10 +88,10 @@ One command handles the rest. It prints a plan first and changes nothing until y
 cd agents/sdd-pr-reviewer
 
 # Plan only: shows what would be created, updated, or skipped
-uv run sdd-pr-review onboard --repo <owner>/<repo> --bot claude
+uv run --no-editable sdd-pr-review onboard --repo <owner>/<repo> --bot claude
 
 # Apply: prompts for GEMINI_API_KEY (hidden) unless it is exported
-uv run sdd-pr-review onboard --repo <owner>/<repo> --bot claude --apply
+uv run --no-editable sdd-pr-review onboard --repo <owner>/<repo> --bot claude --apply
 ```
 
 | Step | What it does |
@@ -115,7 +117,7 @@ Optional `with:` inputs (edit the installed workflow to change them):
 | :--- | :--- | :--- |
 | `profiles` | `auto` | `auto`, or a comma list of `terraform-terragrunt`, `java`, `python` (`sdd-core` always loads) |
 | `spec_dirs` | `specs` | Comma-separated repo-relative directories to shallow-scan for `NN_*.md` |
-| `model` | `gemini-2.5-flash` | Gemini Developer API model ID |
+| `model` | `gemini-3.8-flash` | Gemini Developer API model ID |
 | `max_diff_chars` | `60000` | Filtered diff budget sent to Gemini |
 | `dry_run` | `false` | Render the review into the job log without submitting it |
 
@@ -128,6 +130,7 @@ Add the `sdd-review` label to an open PR. Within a minute or two the **SDD Staff
 | Situation | What Happens |
 | :--- | :--- |
 | No `Critical`/`High` findings | `APPROVE` review; `Minor`/`Nit` findings listed |
+| Any LLM-backed review | A short **Rationale** (up to 600 characters) says which specs and `REQ-*`/`TC-*` were compared and why the verdict follows |
 | Any `Critical` or `High` finding | `REQUEST_CHANGES` review |
 | Finding on a changed line | Posted as an inline comment on that line; everything else goes in the review body |
 | Same commit reviewed again | Skipped (0 tokens). Comment `/review` to force a full re-review |
@@ -173,6 +176,8 @@ uv build
 
 | Date | Change | Scope / Details |
 | :--- | :--- | :--- |
+| `2026-12-07` | **Graduated repositories only (Spec 03)** | `sdd-pr-review onboard` now refuses `playground-*` repositories before any GitHub call (exit `2`); no override. |
+| `2026-12-07` | **Review rationale (Spec 04)** | Every LLM-backed review now carries a short model-written rationale before the findings, from the same single Gemini call; blank is omitted and long text is truncated. |
 | `2026-11-28` | **Repository onboarding command (Spec 02)** | Added `sdd-pr-review onboard` (plan-first, idempotent, single repo: label, interim secrets, caller-workflow PR, `specs/` template) and the `sdd-reviewer-onboarding` skill; retired `scripts/sync_secrets.sh` and the manual setup steps. |
 | `2026-11-28` | **Advisory PR reviews via the reviewer GitHub App** | Replaced the sticky comment and exit-code gate with one native PR review per commit (`APPROVE`/`REQUEST_CHANGES`, inline comments, `COMMENT` fallback), incremental delta re-reviews with carried-forward findings, `--force`, the optional App installation token in the reusable workflow, the `sdd-reviewer` App preset, and `scripts/sync_secrets.sh`. Removed `override-high`. |
 | `2026-11-28` | **Initial SDD PR Reviewer implementation** | Implemented `Spec 01` core engine, shallow spec gate, deterministic pre-checks, composable stack rubrics, single-shot Gemini evaluator, sticky PR comment client, CLI, thin ADK agent, and reusable GitHub Actions workflow. |

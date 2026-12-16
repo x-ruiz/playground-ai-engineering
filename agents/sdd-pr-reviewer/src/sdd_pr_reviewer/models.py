@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 CORE_PROFILE = "sdd-core"
 SUPPORTED_STACK_PROFILES: tuple[str, ...] = ("terraform-terragrunt", "java", "python")
 DEFAULT_SPEC_DIRS: tuple[str, ...] = ("specs",)
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.8-flash"
 DEFAULT_MAX_DIFF_CHARS = 60_000
 SDD_REVIEW_LABEL = "sdd-review"
 REVIEW_STATE_MARKER_PREFIX = "<!-- sdd-pr-reviewer:review state="
@@ -214,6 +214,18 @@ class Finding(BaseModel):
     expected: str
 
 
+RATIONALE_MAX_CHARS = 600
+
+
+def normalize_rationale(text: str) -> str:
+    """Flatten a model rationale to one short paragraph (Spec 04 §5): no headings, bounded length."""
+    lines = (line.strip().lstrip("#").strip() for line in text.splitlines())
+    flat = " ".join(" ".join(line for line in lines if line).split())
+    if len(flat) <= RATIONALE_MAX_CHARS:
+        return flat
+    return flat[: RATIONALE_MAX_CHARS - 1].rstrip() + "…"
+
+
 class EvaluatorPayload(BaseModel):
     """Structured JSON schema returned by the single-shot Gemini evaluator."""
 
@@ -222,6 +234,7 @@ class EvaluatorPayload(BaseModel):
     verdict: Verdict
     coverage_gaps: list[CoverageGap] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
+    rationale: str = ""
 
 
 class TokenUsage(BaseModel):
@@ -288,6 +301,7 @@ class ReviewResult(BaseModel):
     coverage_gaps: list[CoverageGap] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
     llm_findings: list[Finding] = Field(default_factory=list)
+    rationale: str = ""
     carried_forward: list[Finding] = Field(default_factory=list)
     diff_truncated: bool = False
     excluded_files: list[str] = Field(default_factory=list)

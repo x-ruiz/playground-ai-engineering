@@ -88,7 +88,7 @@ flowchart TB
 - Shallow spec discovery (`NN_*.md` in `specs/`), deterministic pre-checks, single-shot Gemini Developer API evaluation, an advisory severity verdict, and one GitHub PR review per reviewed head commit (inline comments + body) submitted as the reviewer GitHub App (fallback: caller `GITHUB_TOKEN`).
 
 ### Out of Scope (Non-Goals)
-- Repo scaffolding & automated CI onboarding skill for new repositories (owned by follow-up `Spec 02`).
+- Repo scaffolding & automated CI onboarding skill for new repositories.
 - GCP Vertex AI / Workload Identity Federation authentication (deferred unless enterprise GCP-only repos require it).
 - Blocking merges through CI exit codes (repository CI owns syntax/build gates; the reviewer's verdict is advisory) or automatic code-fix commits.
 - Running target repository build or unit test suites inside the reviewer (owned by each repo's own CI jobs).
@@ -156,7 +156,7 @@ agents/sdd-pr-reviewer/
 | `--pr` | `int` (required in GitHub mode) | Positive pull request number |
 | `--spec-dirs` | `list[str]` (`["specs"]`) | Repo-relative directories checked via shallow listing for `NN_*.md` |
 | `--profiles` | `str` (`"auto"`) | `"auto"` or comma list from `terraform-terragrunt`, `java`, `python` (`sdd-core` always active) |
-| `--model` | `str` (`"gemini-2.5-flash"`) | Gemini Developer API model ID |
+| `--model` | `str` (`"gemini-3.8-flash"`) | Gemini Developer API model ID |
 | `--max-diff-chars` | `int` (`60000`) | Hard upper bound on filtered diff payload sent to Gemini |
 | `--dry-run` | `bool` (`false`) | Prints the review body, event, and inline comments without submitting to GitHub |
 | `--force` | `bool` (`false`) | Ignores prior review state: reviews the full PR diff even when the head SHA was already reviewed |

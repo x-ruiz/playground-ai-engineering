@@ -279,3 +279,32 @@ def test_tc010_cli_subcommand_skill_and_legacy_review_mode(capsys: pytest.Captur
     text = skill.read_text(encoding="utf-8")
     assert "sdd-pr-review onboard" in text
     assert "--apply" in text
+
+
+@pytest.mark.parametrize("repo", ["x-ruiz/playground-data-engineering", "x-ruiz/PLAYGROUND-ai"])
+def test_spec03_tc001_tc002_playground_repos_are_refused_case_insensitively(repo: str, bot_root: Path) -> None:
+    """Spec 03 TC-001/TC-002 (REQ-01): playground-* repos are refused before any call."""
+    gh = FakeGitHub()
+    with pytest.raises(OnboardError, match="graduated"):
+        run_onboarding(
+            OnboardOptions(repo=repo, apply=True),
+            runner=gh,
+            env={},
+            prompt_secret=lambda _msg: GEMINI,
+            which=lambda tool: f"/usr/bin/{tool}",
+            bot_config_root=bot_root,
+        )
+    assert gh.calls == []  # Spec 03 TC-004 (REQ-02): zero GitHub and git calls
+
+
+def test_spec03_tc003_graduated_repo_proceeds_to_the_plan(bot_root: Path) -> None:
+    """Spec 03 TC-003 (REQ-01): a non-playground repo still produces the Spec 02 plan."""
+    assert _status(_run(FakeGitHub(), bot_root))["label"] == "create"
+
+
+def test_spec03_tc005_docs_state_the_graduated_only_scope() -> None:
+    """Spec 03 TC-005 (REQ-03): README and skill both state the scope."""
+    root = Path(__file__).resolve().parents[1]
+    skill = Path(__file__).resolve().parents[3] / "skills" / "sdd-reviewer-onboarding" / "SKILL.md"
+    assert "graduated" in (root / "README.md").read_text(encoding="utf-8").lower()
+    assert "graduated" in skill.read_text(encoding="utf-8").lower()
